@@ -1,0 +1,41 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedMember() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.verified == true;
+    }
+
+    // פרופילי משתמשים וסטטוס אימות קהילתי
+    match /users/{userId} {
+      allow read: if isSignedIn() && request.auth.uid == userId;
+      // מומלץ לבצע עדכון של verified=true דרך Cloud Function / API Route ב-Vercel
+      allow create: if isSignedIn() && request.auth.uid == userId;
+      allow update: if isSignedIn() && request.auth.uid == userId
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']));
+    }
+
+    // ביקורות מלונות
+    match /reviews/{reviewId} {
+      // החליפו ל-isSignedIn() אם תרצו שהאתר יהיה סגור לצפייה רק למשתמשים מחוברים
+      allow read: if true;
+
+      allow create: if isVerifiedMember()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 5
+        && request.resource.data.text.size() <= 2000;
+
+      allow update, delete: if isSignedIn()
+        && resource.data.userId == request.auth.uid;
+    }
+  }
+}
