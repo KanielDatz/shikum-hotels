@@ -53,6 +53,12 @@
     }
     .brand h1 { margin: 0; font-size: 19px; color: var(--primary); }
     .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
     .stats-pill {
       background: var(--primary-soft);
       color: var(--primary);
@@ -60,6 +66,47 @@
       border-radius: 999px;
       font-size: 13px;
       font-weight: 600;
+    }
+    .auth-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .auth-pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+    .auth-pill.local { background: #f8fafc; color: var(--muted); }
+    .auth-pill.verified { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+    .user-name { font-size: 12.5px; font-weight: 600; color: var(--text); }
+    .btn-auth {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid #cbd5e1;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-auth:hover { border-color: var(--primary); color: var(--primary); }
+    .btn-verify-sm {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-auth-ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 5px 9px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
     }
 
     .layout {
@@ -119,6 +166,16 @@
       transition: border-color 0.15s, box-shadow 0.15s;
     }
     .hotel-card:hover { border-color: var(--primary); box-shadow: 0 2px 8px rgba(30,64,175,0.08); }
+    .hotel-card-row { display: flex; gap: 10px; align-items: flex-start; }
+    .hotel-thumb {
+      width: 68px;
+      height: 68px;
+      object-fit: cover;
+      border-radius: 8px;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+    }
+    .hotel-card-main { flex: 1; min-width: 0; }
     .hotel-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
     .hotel-name { font-weight: 700; font-size: 14.5px; margin: 0 0 4px; }
     .badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
@@ -139,6 +196,34 @@
 
     .map-wrap { position: relative; min-height: 0; }
     #map { width: 100%; height: 100%; }
+
+    /* Quick Entitlement Filter Chips on Map View */
+    .map-entitlement-bar {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      left: 52px;
+      z-index: 500;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+    .ent-chip {
+      pointer-events: auto;
+      background: rgba(255,255,255,0.95);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+      transition: all 0.15s;
+    }
+    .ent-chip:hover { border-color: var(--primary); color: var(--primary); }
+    .ent-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
     .legend {
       position: absolute;
@@ -167,7 +252,7 @@
       flex-shrink: 0;
     }
 
-    /* Modal */
+    /* Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -190,6 +275,7 @@
       flex-direction: column;
       box-shadow: 0 20px 50px rgba(0,0,0,0.25);
     }
+    .modal.modal-sm { max-width: 480px; }
     .modal-header {
       padding: 16px 20px;
       border-bottom: 1px solid var(--border);
@@ -210,6 +296,31 @@
     }
     .modal-body { padding: 18px 20px; overflow-y: auto; display: grid; gap: 16px; }
 
+    .hotel-hero img {
+      width: 100%;
+      max-height: 250px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .source-caption { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+    .source-caption a { color: var(--primary); }
+    .contact-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .contact-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--primary);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .contact-pill:hover { background: var(--primary-soft); border-color: #93c5fd; }
+
     .entitlement-box {
       background: #eff6ff;
       border: 1px solid #bfdbfe;
@@ -217,13 +328,19 @@
       padding: 12px 14px;
     }
     .entitlement-box h3 { margin: 0 0 6px; font-size: 14px; color: var(--primary); }
+    .online-summary-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
 
     .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .pc-box { border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
     .pc-box h4 { margin: 0 0 8px; font-size: 14px; }
     .pc-box ul { margin: 0; padding-right: 18px; font-size: 13px; line-height: 1.5; }
 
-    .review-form {
+    .review-form, .review-gate-box, .verify-form {
       background: #f8fafc;
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -231,12 +348,24 @@
       display: grid;
       gap: 10px;
     }
-    .review-form input, .review-form textarea {
+    .review-gate-box h4 { margin: 0; font-size: 14.5px; }
+    .review-gate-box p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
+    .review-form input, .review-form textarea, .verify-form input {
       width: 100%;
       padding: 8px 10px;
       border: 1px solid var(--border);
       border-radius: 8px;
       font-size: 13px;
+      background: #fff;
+    }
+    .privacy-callout {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      line-height: 1.45;
     }
     .stars-input { display: flex; gap: 4px; font-size: 24px; cursor: pointer; user-select: none; }
     .stars-input span { color: #cbd5e1; }
@@ -248,6 +377,16 @@
       padding: 10px 14px;
       border-radius: 8px;
       font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-del-rev {
+      background: transparent;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 11px;
       cursor: pointer;
     }
     .review-item {
@@ -283,15 +422,18 @@
   <header>
     <div class="brand">
       <h1>מפת מלונות הבראה — קהילת הזכאים</h1>
-      <p>103 מלונות מאושרים • סינון זכאויות • ביקורות עם תמונות וכוכבים</p>
+      <p id="brandSubtitle">103 מלונות מאושרים • סינון זכאויות • ביקורות עם תמונות וכוכבים</p>
     </div>
-    <div class="stats-pill" id="countPill">מציג 103 מלונות</div>
+    <div class="header-actions">
+      <div class="stats-pill" id="countPill">טוען מלונות...</div>
+      <div class="auth-bar" id="authBar"></div>
+    </div>
   </header>
 
   <div class="layout">
     <aside class="sidebar">
       <div class="filters">
-        <input type="text" id="searchInput" placeholder="חיפוש לפי שם מלון, עיר או רשת..." />
+        <input type="text" id="searchInput" placeholder="חיפוש לפי שם מלון, עיר, רשת או זכאות..." />
         <div class="filter-row">
           <select id="regionSelect">
             <option value="">כל האזורים</option>
@@ -319,10 +461,6 @@
           </select>
           <select id="entitlementSelect">
             <option value="">כל סוגי הזכאות</option>
-            <option value="טיפול בחמי מרפא (במלון)">חמי מרפא במלון</option>
-            <option value="טיפול בחמי מרפא (מחוץ למלון)">חמי מרפא מחוץ למלון</option>
-            <option value="אסתמה">אסתמה</option>
-            <option value="פסוריאזיס">פסוריאזיס</option>
           </select>
         </div>
         <div class="checkbox-row">
@@ -334,6 +472,7 @@
     </aside>
 
     <main class="map-wrap">
+      <div class="map-entitlement-bar" id="mapEntitlementChips" aria-label="סינון מהיר לפי זכאות"></div>
       <div id="map"></div>
       <div class="legend">
         <span class="legend-item"><span class="dot" style="background:var(--all-inc)"></span>הכול כלול</span>
@@ -362,250 +501,40 @@
     </div>
   </div>
 
+  <!-- Zero-PHI Community Gatekeeper Verification Modal -->
+  <div class="modal-backdrop" id="verifyModal">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <div>
+          <h2>אימות קהילתי חד-פעמי</h2>
+          <div style="font-size:12.5px;color:var(--muted);margin-top:4px;">לכתיבת ביקורות והעלאת תמונות</div>
+        </div>
+        <button class="close-btn" id="closeVerifyModal" aria-label="סגור">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="privacy-callout">
+          <strong>שמירה מלאה על פרטיות:</strong> אין להעלות או להזין תעודת נכה, מספר תעודת זהות, מספר תיק או כל מידע רפואי.
+        </div>
+        <form class="verify-form" id="verifyForm">
+          <div>
+            <label for="inviteCodeInput" style="display:block;font-size:13px;font-weight:600;margin-bottom:4px;">קוד הזמנה קהילתי</label>
+            <input type="text" id="inviteCodeInput" autocomplete="off" placeholder="הזינו קוד הזמנה..." required />
+            <div id="verifyInviteHint" style="font-size:11.5px;color:var(--muted);margin-top:4px;"></div>
+          </div>
+          <div>
+            <label id="verifyQuestionLabel" for="screeningAnswerInput" style="display:block;font-size:13px;font-weight:600;margin-bottom:4px;">שאלת סינון קהילתית</label>
+            <input type="text" id="screeningAnswerInput" autocomplete="off" placeholder="הזינו תשובה..." required />
+          </div>
+          <div id="verifyError" style="color:#b91c1c;font-size:12.5px;font-weight:600;"></div>
+          <div id="verifySuccess" style="color:#047857;font-size:12.5px;font-weight:600;"></div>
+          <button type="submit" class="btn-primary" id="verifySubmitBtn">אמת חברות קהילה</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-  <script>
-    const HOTELS = [{"id": 1, "name": "אגמים (ישרוטל) – אילת", "regionRaw": "דרום, אילת", "primaryRegion": "אילת", "regions": ["דרום", "אילת"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=3", "lat": 29.55321, "lng": 34.96409, "shortDesc": "מלון מאושר להבראה באזור אילת באירוח על בסיס פנסיון מלא דרך השטיח המעופף.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 2, "name": "אואזיס ספא קלאב (פרימה) – ים המלח", "regionRaw": "ים המלח", "primaryRegion": "ים המלח", "regions": ["ים המלח"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["טיפול בחמי מרפא (במלון)", "אסתמה", "הבראה", "פסוריאזיס"], "isNew": false, "notes": "", "infoUrl": "url?id=4", "lat": 31.19835, "lng": 35.35802, "shortDesc": "מלון מאושר להבראה באזור ים המלח באירוח על בסיס פנסיון מלא דרך אשת טורס. כולל מתקני חמי מרפא וטיפולים בתוך שטח המלון.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "חמי מרפא בתוך המלון — נוחות מקסימלית ללא צורך בהסעות", "מאושר גם לזכאי טיפולי פסוריאזיס", "מאושר גם לזכאי הבראת אסתמה"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 3, "name": "אחוזת אסיינדה ביער - מעלות תרשיחא", "regionRaw": "צפון", "primaryRegion": "צפון", "regions": ["צפון"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=5", "lat": 33.01968, "lng": 35.27469, "shortDesc": "מלון מאושר להבראה באזור צפון באירוח על בסיס פנסיון מלא דרך השטיח המעופף.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 4, "name": "אחוזת אקוודוקט – רגבה", "regionRaw": "צפון", "primaryRegion": "צפון", "regions": ["צפון"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=6", "lat": 32.97079, "lng": 35.09749, "shortDesc": "מלון מאושר להבראה באזור צפון באירוח על בסיס חצי פנסיון דרך אשת טורס.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך אשת טורס במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 5, "name": "אירופה 1917 – טבריה", "regionRaw": "טבריה, צפון", "primaryRegion": "טבריה והכנרת", "regions": ["טבריה", "צפון"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון, כשרות גלאט", "kosherGlatt": true, "agency": "אשת טורס", "entitlements": ["הבראה", "טיפול בחמי מרפא (מחוץ למלון)"], "isNew": true, "notes": "חדש להזמנות", "infoUrl": "url?id=7", "lat": 32.79406, "lng": 35.53002, "shortDesc": "מלון מאושר להבראה באזור טבריה והכנרת באירוח על בסיס חצי פנסיון דרך אשת טורס. מתאים גם לשילוב טיפולי חמי מרפא במתקנים סמוכים. המלון פועל בכשרות גלאט.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "כשרות גלאט מאושרת", "חדש ברשימת המלונות המאושרים להזמנה"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "טיפולי חמי המרפא מתבצעים מחוץ למלון"]}, {"id": 6, "name": "אסטרל וילג' – אילת", "regionRaw": "דרום, אילת", "primaryRegion": "אילת", "regions": ["דרום", "אילת"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=8", "lat": 29.5495, "lng": 34.95919, "shortDesc": "מלון מאושר להבראה באזור אילת באירוח על בסיס חצי פנסיון דרך השטיח המעופף.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 7, "name": "בוטניקה – חיפה", "regionRaw": "צפון", "primaryRegion": "צפון", "regions": ["צפון"], "boardType": "לינה וארוחת בוקר", "boardRaw": "לינה וארוחת בוקר", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=9", "lat": 32.81466, "lng": 34.98495, "shortDesc": "מלון מאושר להבראה באזור צפון באירוח על בסיס לינה וארוחת בוקר דרך השטיח המעופף.", "pros": ["לינה וארוחת בוקר — חופש מלא ליהנות ממסעדות האזור", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["הזכאות כוללת ארוחת בוקר בלבד (ללא צהריים/ערב)", "זמינות חדרים משתנה בהתאם להקצאות חברת התיירות"]}, {"id": 8, "name": "גני ירושלים – ירושלים", "regionRaw": "ירושלים", "primaryRegion": "ירושלים והסביבה", "regions": ["ירושלים"], "boardType": "לינה וארוחת בוקר", "boardRaw": "לינה וארוחת בוקר, כשרות גלאט", "kosherGlatt": true, "agency": "השטיח המעופף", "entitlements": ["הבראה", "אסתמה"], "isNew": false, "notes": "", "infoUrl": "url?id=10", "lat": 31.7813, "lng": 35.21538, "shortDesc": "מלון מאושר להבראה באזור ירושלים והסביבה באירוח על בסיס לינה וארוחת בוקר דרך השטיח המעופף. המלון פועל בכשרות גלאט.", "pros": ["לינה וארוחת בוקר — חופש מלא ליהנות ממסעדות האזור", "מאושר גם לזכאי הבראת אסתמה", "כשרות גלאט מאושרת"], "cons": ["הזכאות כוללת ארוחת בוקר בלבד (ללא צהריים/ערב)", "זמינות חדרים משתנה בהתאם להקצאות חברת התיירות"]}, {"id": 9, "name": "גרנד ביץ’ – תל אביב", "regionRaw": "מרכז", "primaryRegion": "מרכז", "regions": ["מרכז"], "boardType": "לינה וארוחת בוקר", "boardRaw": "לינה וארוחת בוקר", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה", "טיפול בחמי מרפא (מחוץ למלון)"], "isNew": false, "notes": "", "infoUrl": "url?id=11", "lat": 32.07554, "lng": 34.77171, "shortDesc": "מלון מאושר להבראה באזור מרכז באירוח על בסיס לינה וארוחת בוקר דרך השטיח המעופף. מתאים גם לשילוב טיפולי חמי מרפא במתקנים סמוכים.", "pros": ["לינה וארוחת בוקר — חופש מלא ליהנות ממסעדות האזור", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["הזכאות כוללת ארוחת בוקר בלבד (ללא צהריים/ערב)", "זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "טיפולי חמי המרפא מתבצעים מחוץ למלון"]}, {"id": 10, "name": "דן כרמל - חיפה", "regionRaw": "צפון", "primaryRegion": "צפון", "regions": ["צפון"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=12", "lat": 32.80543, "lng": 34.98251, "shortDesc": "מלון מאושר להבראה באזור צפון באירוח על בסיס חצי פנסיון דרך אשת טורס.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך אשת טורס במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 11, "name": "דן פנורמה - חיפה", "regionRaw": "צפון", "primaryRegion": "צפון", "regions": ["צפון"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=13", "lat": 32.80393, "lng": 34.98846, "shortDesc": "מלון מאושר להבראה באזור צפון באירוח על בסיס חצי פנסיון דרך השטיח המעופף.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 12, "name": "הורייזון רד סי (לשעבר סנטרל פארק/בראון) – אילת", "regionRaw": "אילת, דרום", "primaryRegion": "אילת", "regions": ["אילת", "דרום"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=14", "lat": 29.54684, "lng": 34.95419, "shortDesc": "מלון מאושר להבראה באזור אילת באירוח על בסיס חצי פנסיון דרך אשת טורס.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך אשת טורס במסגרת זכאות אגף השיקום"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 13, "name": "המלך שלמה (ישרוטל) – אילת", "regionRaw": "אילת, דרום", "primaryRegion": "אילת", "regions": ["אילת", "דרום"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=15", "lat": 29.55759, "lng": 34.96245, "shortDesc": "מלון מאושר להבראה באזור אילת באירוח על בסיס פנסיון מלא דרך אשת טורס.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "הזמנה מסודרת דרך אשת טורס במסגרת זכאות אגף השיקום"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 14, "name": "הרודס – תל אביב", "regionRaw": "מרכז", "primaryRegion": "מרכז", "regions": ["מרכז"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה", "טיפול בחמי מרפא (מחוץ למלון)"], "isNew": false, "notes": "", "infoUrl": "url?id=16", "lat": 32.07756, "lng": 34.77424, "shortDesc": "מלון מאושר להבראה באזור מרכז באירוח על בסיס חצי פנסיון דרך השטיח המעופף. מתאים גם לשילוב טיפולי חמי מרפא במתקנים סמוכים.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "טיפולי חמי המרפא מתבצעים מחוץ למלון"]}, {"id": 15, "name": "ווסט (WEST), ישראל קנדה – אשדוד", "regionRaw": "דרום", "primaryRegion": "דרום", "regions": ["דרום"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=17", "lat": 31.80412, "lng": 34.63982, "shortDesc": "מלון מאושר להבראה באזור דרום באירוח על בסיס חצי פנסיון דרך השטיח המעופף.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 16, "name": "וורט (VERT) – אילת", "regionRaw": "אילת, דרום", "primaryRegion": "אילת", "regions": ["אילת", "דרום"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=18", "lat": 29.55267, "lng": 34.9582, "shortDesc": "מלון מאושר להבראה באזור אילת באירוח על בסיס חצי פנסיון דרך אשת טורס.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך אשת טורס במסגרת זכאות אגף השיקום"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 17, "name": "חוף גיא - טבריה", "regionRaw": "טבריה, צפון", "primaryRegion": "טבריה והכנרת", "regions": ["טבריה", "צפון"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה", "טיפול בחמי מרפא (במלון)"], "isNew": false, "notes": "", "infoUrl": "url?id=19", "lat": 32.7715, "lng": 35.54566, "shortDesc": "מלון מאושר להבראה באזור טבריה והכנרת באירוח על בסיס פנסיון מלא דרך אשת טורס. כולל מתקני חמי מרפא וטיפולים בתוך שטח המלון.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "חמי מרפא בתוך המלון — נוחות מקסימלית ללא צורך בהסעות"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 18, "name": "יו מג'יק פאלאס (פתאל) – אילת", "regionRaw": "אילת, דרום", "primaryRegion": "אילת", "regions": ["אילת", "דרום"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=20", "lat": 29.55377, "lng": 34.95274, "shortDesc": "מלון מאושר להבראה באזור אילת באירוח על בסיס פנסיון מלא דרך אשת טורס.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "הזמנה מסודרת דרך אשת טורס במסגרת זכאות אגף השיקום"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 19, "name": "ים סוף (ישרוטל) – אילת", "regionRaw": "אילת, דרום", "primaryRegion": "אילת", "regions": ["אילת", "דרום"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=21", "lat": 29.51223, "lng": 34.93129, "shortDesc": "מלון מאושר להבראה באזור אילת באירוח על בסיס פנסיון מלא דרך אשת טורס.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "הזמנה מסודרת דרך אשת טורס במסגרת זכאות אגף השיקום"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 20, "name": "ישרוטל איילה - קיבוץ איילת השחר", "regionRaw": "צפון", "primaryRegion": "צפון", "regions": ["צפון"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=22", "lat": 33.02009, "lng": 35.57181, "shortDesc": "מלון מאושר להבראה באזור צפון באירוח על בסיס פנסיון מלא דרך אשת טורס.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "הזמנה מסודרת דרך אשת טורס במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 21, "name": "ישרוטל כרמים – קריית ענבים", "regionRaw": "ירושלים", "primaryRegion": "ירושלים והסביבה", "regions": ["ירושלים"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=23", "lat": 31.81357, "lng": 35.12091, "shortDesc": "מלון מאושר להבראה באזור ירושלים והסביבה באירוח על בסיס פנסיון מלא דרך אשת טורס.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "הזמנה מסודרת דרך אשת טורס במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 22, "name": "ישרוטל נגה – ים המלח", "regionRaw": "ים המלח", "primaryRegion": "ים המלח", "regions": ["ים המלח"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["טיפול בחמי מרפא (במלון)", "אסתמה", "הבראה", "פסוריאזיס"], "isNew": false, "notes": "", "infoUrl": "url?id=24", "lat": 31.19472, "lng": 35.36428, "shortDesc": "מלון מאושר להבראה באזור ים המלח באירוח על בסיס פנסיון מלא דרך אשת טורס. כולל מתקני חמי מרפא וטיפולים בתוך שטח המלון.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "חמי מרפא בתוך המלון — נוחות מקסימלית ללא צורך בהסעות", "מאושר גם לזכאי טיפולי פסוריאזיס", "מאושר גם לזכאי הבראת אסתמה"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 23, "name": "כנען - צפת", "regionRaw": "צפון", "primaryRegion": "צפון", "regions": ["צפון"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=25", "lat": 32.96568, "lng": 35.49122, "shortDesc": "מלון מאושר להבראה באזור צפון באירוח על בסיס חצי פנסיון דרך השטיח המעופף.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 24, "name": "כפר הנופש רמות – מושב רמות", "regionRaw": "צפון", "primaryRegion": "צפון", "regions": ["צפון"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה"], "isNew": true, "notes": "חדש להזמנות", "infoUrl": "url?id=26", "lat": 32.84838, "lng": 35.66253, "shortDesc": "מלון מאושר להבראה באזור צפון באירוח על בסיס חצי פנסיון דרך אשת טורס.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "חדש ברשימת המלונות המאושרים להזמנה"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 25, "name": "לאונרדו (פתאל) - טבריה", "regionRaw": "טבריה, צפון", "primaryRegion": "טבריה והכנרת", "regions": ["טבריה", "צפון"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה", "טיפול בחמי מרפא (מחוץ למלון)"], "isNew": false, "notes": "", "infoUrl": "url?id=27", "lat": 32.7901, "lng": 35.53053, "shortDesc": "מלון מאושר להבראה באזור טבריה והכנרת באירוח על בסיס חצי פנסיון דרך השטיח המעופף. מתאים גם לשילוב טיפולי חמי מרפא במתקנים סמוכים.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "טיפולי חמי המרפא מתבצעים מחוץ למלון"]}, {"id": 26, "name": "לאונרדו (פתאל) – ירושלים", "regionRaw": "ירושלים", "primaryRegion": "ירושלים והסביבה", "regions": ["ירושלים"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה", "אסתמה"], "isNew": false, "notes": "", "infoUrl": "url?id=28", "lat": 31.77951, "lng": 35.2124, "shortDesc": "מלון מאושר להבראה באזור ירושלים והסביבה באירוח על בסיס חצי פנסיון דרך אשת טורס.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "מאושר גם לזכאי הבראת אסתמה"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 27, "name": "לאונרדו פלאזה (פתאל) - טבריה", "regionRaw": "טבריה, צפון", "primaryRegion": "טבריה והכנרת", "regions": ["טבריה", "צפון"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה", "טיפול בחמי מרפא (במלון)"], "isNew": false, "notes": "", "infoUrl": "url?id=29", "lat": 32.79066, "lng": 35.53489, "shortDesc": "מלון מאושר להבראה באזור טבריה והכנרת באירוח על בסיס פנסיון מלא דרך אשת טורס. כולל מתקני חמי מרפא וטיפולים בתוך שטח המלון.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "חמי מרפא בתוך המלון — נוחות מקסימלית ללא צורך בהסעות"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 28, "name": "לאונרדו פלאזה (פתאל) – אילת", "regionRaw": "אילת, דרום", "primaryRegion": "אילת", "regions": ["אילת", "דרום"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=30", "lat": 29.54864, "lng": 34.95159, "shortDesc": "מלון מאושר להבראה באזור אילת באירוח על בסיס פנסיון מלא דרך אשת טורס.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "הזמנה מסודרת דרך אשת טורס במסגרת זכאות אגף השיקום"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 29, "name": "לאונרדו פלאזה (פתאל) – חיפה", "regionRaw": "צפון", "primaryRegion": "צפון", "regions": ["צפון"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=31", "lat": 32.83313, "lng": 34.9592, "shortDesc": "מלון מאושר להבראה באזור צפון באירוח על בסיס חצי פנסיון דרך אשת טורס.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך אשת טורס במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 30, "name": "לאונרדו פלאזה (פתאל) – ירושלים", "regionRaw": "ירושלים", "primaryRegion": "ירושלים והסביבה", "regions": ["ירושלים"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון, כשרות גלאט", "kosherGlatt": true, "agency": "השטיח המעופף", "entitlements": ["הבראה", "אסתמה"], "isNew": false, "notes": "", "infoUrl": "url?id=32", "lat": 31.77457, "lng": 35.21426, "shortDesc": "מלון מאושר להבראה באזור ירושלים והסביבה באירוח על בסיס חצי פנסיון דרך השטיח המעופף. המלון פועל בכשרות גלאט.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "מאושר גם לזכאי הבראת אסתמה", "כשרות גלאט מאושרת"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 31, "name": "לאונרדו פלאזה (פתאל) – נתניה", "regionRaw": "מרכז", "primaryRegion": "מרכז", "regions": ["מרכז"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["טיפול בחמי מרפא (מחוץ למלון)", "הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=33", "lat": 32.32318, "lng": 34.84639, "shortDesc": "מלון מאושר להבראה באזור מרכז באירוח על בסיס חצי פנסיון דרך אשת טורס. מתאים גם לשילוב טיפולי חמי מרפא במתקנים סמוכים.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך אשת טורס במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "טיפולי חמי המרפא מתבצעים מחוץ למלון"]}, {"id": 32, "name": "לאונרדו פלאזה - אשדוד", "regionRaw": "דרום", "primaryRegion": "דרום", "regions": ["דרום"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=34", "lat": 31.80508, "lng": 34.64594, "shortDesc": "מלון מאושר להבראה באזור דרום באירוח על בסיס חצי פנסיון דרך אשת טורס.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך אשת טורס במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 33, "name": "לאונרדו פריוילג' (פתאל) – אילת", "regionRaw": "אילת, דרום", "primaryRegion": "אילת", "regions": ["אילת", "דרום"], "boardType": "הכול כלול", "boardRaw": "הכול כלול", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=35", "lat": 29.54643, "lng": 34.9532, "shortDesc": "מלון מאושר להבראה באזור אילת באירוח על בסיס הכול כלול דרך השטיח המעופף.", "pros": ["אירוח הכול כלול — ראש שקט מלא ללא הוצאות נלוות על אוכל ושתייה", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 34, "name": "לאונרדו קלאב (פתאל) – אילת", "regionRaw": "דרום, אילת", "primaryRegion": "אילת", "regions": ["דרום", "אילת"], "boardType": "הכול כלול", "boardRaw": "הכול כלול", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=36", "lat": 29.55608, "lng": 34.95572, "shortDesc": "מלון מאושר להבראה באזור אילת באירוח על בסיס הכול כלול דרך השטיח המעופף.", "pros": ["אירוח הכול כלול — ראש שקט מלא ללא הוצאות נלוות על אוכל ושתייה", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 35, "name": "לאונרדו קלאב (פתאל) – טבריה", "regionRaw": "טבריה, צפון", "primaryRegion": "טבריה והכנרת", "regions": ["טבריה", "צפון"], "boardType": "הכול כלול", "boardRaw": "הכול כלול", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["טיפול בחמי מרפא (מחוץ למלון)", "הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=37", "lat": 32.79071, "lng": 35.53281, "shortDesc": "מלון מאושר להבראה באזור טבריה והכנרת באירוח על בסיס הכול כלול דרך השטיח המעופף. מתאים גם לשילוב טיפולי חמי מרפא במתקנים סמוכים.", "pros": ["אירוח הכול כלול — ראש שקט מלא ללא הוצאות נלוות על אוכל ושתייה", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "טיפולי חמי המרפא מתבצעים מחוץ למלון"]}, {"id": 36, "name": "לגונה (ישרוטל) – אילת", "regionRaw": "דרום, אילת", "primaryRegion": "אילת", "regions": ["דרום", "אילת"], "boardType": "הכול כלול", "boardRaw": "הכול כלול", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=38", "lat": 29.55032, "lng": 34.9531, "shortDesc": "מלון מאושר להבראה באזור אילת באירוח על בסיס הכול כלול דרך השטיח המעופף.", "pros": ["אירוח הכול כלול — ראש שקט מלא ללא הוצאות נלוות על אוכל ושתייה", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 37, "name": "לייק האוס - טבריה", "regionRaw": "טבריה, צפון", "primaryRegion": "טבריה והכנרת", "regions": ["טבריה", "צפון"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["טיפול בחמי מרפא (מחוץ למלון)", "הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=39", "lat": 32.79489, "lng": 35.53416, "shortDesc": "מלון מאושר להבראה באזור טבריה והכנרת באירוח על בסיס פנסיון מלא דרך השטיח המעופף. מתאים גם לשילוב טיפולי חמי מרפא במתקנים סמוכים.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "טיפולי חמי המרפא מתבצעים מחוץ למלון"]}, {"id": 38, "name": "מלון VERT (וורט) – ים המלח", "regionRaw": "ים המלח", "primaryRegion": "ים המלח", "regions": ["ים המלח"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["טיפול בחמי מרפא (במלון)", "אסתמה", "הבראה", "פסוריאזיס"], "isNew": false, "notes": "", "infoUrl": "url?id=40", "lat": 31.19312, "lng": 35.36155, "shortDesc": "מלון מאושר להבראה באזור ים המלח באירוח על בסיס פנסיון מלא דרך אשת טורס. כולל מתקני חמי מרפא וטיפולים בתוך שטח המלון.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "חמי מרפא בתוך המלון — נוחות מקסימלית ללא צורך בהסעות", "מאושר גם לזכאי טיפולי פסוריאזיס", "מאושר גם לזכאי הבראת אסתמה"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 39, "name": "מלון אורכידאה - אילת", "regionRaw": "אילת, דרום", "primaryRegion": "אילת", "regions": ["אילת", "דרום"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=41", "lat": 29.51112, "lng": 34.91699, "shortDesc": "מלון מאושר להבראה באזור אילת באירוח על בסיס חצי פנסיון דרך השטיח המעופף.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 40, "name": "מלון איילנד – נתניה", "regionRaw": "מרכז", "primaryRegion": "מרכז", "regions": ["מרכז"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה", "טיפול בחמי מרפא (מחוץ למלון)"], "isNew": false, "notes": "", "infoUrl": "url?id=42", "lat": 32.32111, "lng": 34.85116, "shortDesc": "מלון מאושר להבראה באזור מרכז באירוח על בסיס חצי פנסיון דרך השטיח המעופף. מתאים גם לשילוב טיפולי חמי מרפא במתקנים סמוכים.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "טיפולי חמי המרפא מתבצעים מחוץ למלון"]}, {"id": 41, "name": "מלון אנג’וי – ים המלח (לשעבר דניאל)", "regionRaw": "ים המלח", "primaryRegion": "ים המלח", "regions": ["ים המלח"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה", "אסתמה", "טיפול בחמי מרפא (במלון)", "פסוריאזיס"], "isNew": false, "notes": "", "infoUrl": "url?id=43", "lat": 31.19635, "lng": 35.35938, "shortDesc": "מלון מאושר להבראה באזור ים המלח באירוח על בסיס פנסיון מלא דרך השטיח המעופף. כולל מתקני חמי מרפא וטיפולים בתוך שטח המלון.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "חמי מרפא בתוך המלון — נוחות מקסימלית ללא צורך בהסעות", "מאושר גם לזכאי טיפולי פסוריאזיס", "מאושר גם לזכאי הבראת אסתמה"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 42, "name": "מלון אסטוריה – טבריה", "regionRaw": "טבריה, צפון", "primaryRegion": "טבריה והכנרת", "regions": ["טבריה", "צפון"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה", "טיפול בחמי מרפא (מחוץ למלון)"], "isNew": false, "notes": "", "infoUrl": "url?id=44", "lat": 32.79606, "lng": 35.53226, "shortDesc": "מלון מאושר להבראה באזור טבריה והכנרת באירוח על בסיס פנסיון מלא דרך אשת טורס. מתאים גם לשילוב טיפולי חמי מרפא במתקנים סמוכים.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "הזמנה מסודרת דרך אשת טורס במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "טיפולי חמי המרפא מתבצעים מחוץ למלון"]}, {"id": 43, "name": "מלון גומא (ישרוטל) - טבריה", "regionRaw": "טבריה, צפון", "primaryRegion": "טבריה והכנרת", "regions": ["טבריה", "צפון"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["טיפול בחמי מרפא (מחוץ למלון)", "הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=45", "lat": 32.78784, "lng": 35.53344, "shortDesc": "מלון מאושר להבראה באזור טבריה והכנרת באירוח על בסיס חצי פנסיון דרך אשת טורס. מתאים גם לשילוב טיפולי חמי מרפא במתקנים סמוכים.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך אשת טורס במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "טיפולי חמי המרפא מתבצעים מחוץ למלון"]}, {"id": 44, "name": "מלון גלעדי – קיבוץ כפר גלעדי", "regionRaw": "צפון", "primaryRegion": "צפון", "regions": ["צפון"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=46", "lat": 33.24482, "lng": 35.56956, "shortDesc": "מלון מאושר להבראה באזור צפון באירוח על בסיס חצי פנסיון דרך אשת טורס.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך אשת טורס במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 45, "name": "מלון גרנד קורט – ירושלים", "regionRaw": "ירושלים", "primaryRegion": "ירושלים והסביבה", "regions": ["ירושלים"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה", "אסתמה"], "isNew": false, "notes": "", "infoUrl": "url?id=47", "lat": 31.77753, "lng": 35.21574, "shortDesc": "מלון מאושר להבראה באזור ירושלים והסביבה באירוח על בסיס חצי פנסיון דרך אשת טורס.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "מאושר גם לזכאי הבראת אסתמה"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 46, "name": "מלון דייויד (גרנד) - ים המלח", "regionRaw": "ים המלח", "primaryRegion": "ים המלח", "regions": ["ים המלח"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["אסתמה", "טיפול בחמי מרפא (במלון)", "הבראה", "פסוריאזיס"], "isNew": false, "notes": "", "infoUrl": "url?id=48", "lat": 31.1952, "lng": 35.36067, "shortDesc": "מלון מאושר להבראה באזור ים המלח באירוח על בסיס פנסיון מלא דרך השטיח המעופף. כולל מתקני חמי מרפא וטיפולים בתוך שטח המלון.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "חמי מרפא בתוך המלון — נוחות מקסימלית ללא צורך בהסעות", "מאושר גם לזכאי טיפולי פסוריאזיס", "מאושר גם לזכאי הבראת אסתמה"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 47, "name": "מלון דן פנורמה – תל אביב", "regionRaw": "מרכז", "primaryRegion": "מרכז", "regions": ["מרכז"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["טיפול בחמי מרפא (מחוץ למלון)", "הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=49", "lat": 32.08472, "lng": 34.76832, "shortDesc": "מלון מאושר להבראה באזור מרכז באירוח על בסיס חצי פנסיון דרך השטיח המעופף. מתאים גם לשילוב טיפולי חמי מרפא במתקנים סמוכים.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "טיפולי חמי המרפא מתבצעים מחוץ למלון"]}, {"id": 48, "name": "מלון דניאל - הרצליה", "regionRaw": "מרכז", "primaryRegion": "מרכז", "regions": ["מרכז"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה", "טיפול בחמי מרפא (מחוץ למלון)"], "isNew": false, "notes": "", "infoUrl": "url?id=50", "lat": 32.15992, "lng": 34.80273, "shortDesc": "מלון מאושר להבראה באזור מרכז באירוח על בסיס חצי פנסיון דרך השטיח המעופף. מתאים גם לשילוב טיפולי חמי מרפא במתקנים סמוכים.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "טיפולי חמי המרפא מתבצעים מחוץ למלון"]}, {"id": 49, "name": "מלון הגושרים – קיבוץ הגושרים", "regionRaw": "צפון", "primaryRegion": "צפון", "regions": ["צפון"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=51", "lat": 33.22028, "lng": 35.61683, "shortDesc": "מלון מאושר להבראה באזור צפון באירוח על בסיס חצי פנסיון דרך השטיח המעופף.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 50, "name": "מלון הוד (הרברט סמואל) – ים המלח", "regionRaw": "ים המלח", "primaryRegion": "ים המלח", "regions": ["ים המלח"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["טיפול בחמי מרפא (במלון)", "הבראה", "אסתמה", "פסוריאזיס"], "isNew": true, "notes": "חדש להזמנות", "infoUrl": "url?id=52", "lat": 31.19979, "lng": 35.36327, "shortDesc": "מלון מאושר להבראה באזור ים המלח באירוח על בסיס פנסיון מלא דרך השטיח המעופף. כולל מתקני חמי מרפא וטיפולים בתוך שטח המלון.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "חמי מרפא בתוך המלון — נוחות מקסימלית ללא צורך בהסעות", "מאושר גם לזכאי טיפולי פסוריאזיס", "מאושר גם לזכאי הבראת אסתמה", "חדש ברשימת המלונות המאושרים להזמנה"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 51, "name": "מלון העונות – נתניה", "regionRaw": "מרכז", "primaryRegion": "מרכז", "regions": ["מרכז"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["טיפול בחמי מרפא (מחוץ למלון)", "הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=53", "lat": 32.31842, "lng": 34.84938, "shortDesc": "מלון מאושר להבראה באזור מרכז באירוח על בסיס חצי פנסיון דרך אשת טורס. מתאים גם לשילוב טיפולי חמי מרפא במתקנים סמוכים.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך אשת טורס במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "טיפולי חמי המרפא מתבצעים מחוץ למלון"]}, {"id": 52, "name": "מלון הרברט סמואל – ירושלים", "regionRaw": "ירושלים", "primaryRegion": "ירושלים והסביבה", "regions": ["ירושלים"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה", "אסתמה"], "isNew": false, "notes": "", "infoUrl": "url?id=54", "lat": 31.77929, "lng": 35.21065, "shortDesc": "מלון מאושר להבראה באזור ירושלים והסביבה באירוח על בסיס חצי פנסיון דרך השטיח המעופף.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "מאושר גם לזכאי הבראת אסתמה"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 53, "name": "מלון הרודס (פתאל) – ים המלח", "regionRaw": "ים המלח", "primaryRegion": "ים המלח", "regions": ["ים המלח"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["טיפול בחמי מרפא (במלון)", "אסתמה", "פסוריאזיס", "הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=55", "lat": 31.19818, "lng": 35.3669, "shortDesc": "מלון מאושר להבראה באזור ים המלח באירוח על בסיס פנסיון מלא דרך אשת טורס. כולל מתקני חמי מרפא וטיפולים בתוך שטח המלון.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "חמי מרפא בתוך המלון — נוחות מקסימלית ללא צורך בהסעות", "מאושר גם לזכאי טיפולי פסוריאזיס", "מאושר גם לזכאי הבראת אסתמה"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 54, "name": "מלון הרודס - הרצליה", "regionRaw": "מרכז", "primaryRegion": "מרכז", "regions": ["מרכז"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה", "טיפול בחמי מרפא (מחוץ למלון)"], "isNew": false, "notes": "", "infoUrl": "url?id=56", "lat": 32.15833, "lng": 34.79437, "shortDesc": "מלון מאושר להבראה באזור מרכז באירוח על בסיס חצי פנסיון דרך השטיח המעופף. מתאים גם לשילוב טיפולי חמי מרפא במתקנים סמוכים.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "טיפולי חמי המרפא מתבצעים מחוץ למלון"]}, {"id": 55, "name": "מלון וורט (VERT) לגון – נתניה", "regionRaw": "מרכז", "primaryRegion": "מרכז", "regions": ["מרכז"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["טיפול בחמי מרפא (מחוץ למלון)", "הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=57", "lat": 32.3237, "lng": 34.84911, "shortDesc": "מלון מאושר להבראה באזור מרכז באירוח על בסיס חצי פנסיון דרך אשת טורס. מתאים גם לשילוב טיפולי חמי מרפא במתקנים סמוכים.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך אשת טורס במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "טיפולי חמי המרפא מתבצעים מחוץ למלון"]}, {"id": 56, "name": "מלון וורט (VERT) – ירושלים", "regionRaw": "ירושלים", "primaryRegion": "ירושלים והסביבה", "regions": ["ירושלים"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה", "אסתמה"], "isNew": false, "notes": "", "infoUrl": "url?id=58", "lat": 31.77431, "lng": 35.21567, "shortDesc": "מלון מאושר להבראה באזור ירושלים והסביבה באירוח על בסיס חצי פנסיון דרך אשת טורס.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "מאושר גם לזכאי הבראת אסתמה"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 57, "name": "מלון חוף התמרים - עכו", "regionRaw": "צפון", "primaryRegion": "צפון", "regions": ["צפון"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון, כשרות גלאט", "kosherGlatt": true, "agency": "אשת טורס", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=59", "lat": 32.91555, "lng": 35.07104, "shortDesc": "מלון מאושר להבראה באזור צפון באירוח על בסיס חצי פנסיון דרך אשת טורס. המלון פועל בכשרות גלאט.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "כשרות גלאט מאושרת"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 58, "name": "מלון יהודה – ירושלים", "regionRaw": "ירושלים", "primaryRegion": "ירושלים והסביבה", "regions": ["ירושלים"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה", "אסתמה"], "isNew": false, "notes": "", "infoUrl": "url?id=60", "lat": 31.77948, "lng": 35.21774, "shortDesc": "מלון מאושר להבראה באזור ירושלים והסביבה באירוח על בסיס חצי פנסיון דרך אשת טורס.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "מאושר גם לזכאי הבראת אסתמה"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 59, "name": "מלון יערים – מעלה החמישה", "regionRaw": "ירושלים", "primaryRegion": "ירושלים והסביבה", "regions": ["ירושלים"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה", "אסתמה"], "isNew": false, "notes": "", "infoUrl": "url?id=61", "lat": 31.81085, "lng": 35.1097, "shortDesc": "מלון מאושר להבראה באזור ירושלים והסביבה באירוח על בסיס פנסיון מלא דרך השטיח המעופף.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "מאושר גם לזכאי הבראת אסתמה"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 60, "name": "מלון כינורות – טבריה", "regionRaw": "טבריה, צפון", "primaryRegion": "טבריה והכנרת", "regions": ["טבריה", "צפון"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון, כשרות גלאט", "kosherGlatt": true, "agency": "השטיח המעופף", "entitlements": ["הבראה", "טיפול בחמי מרפא (מחוץ למלון)"], "isNew": false, "notes": "", "infoUrl": "url?id=62", "lat": 32.79411, "lng": 35.53012, "shortDesc": "מלון מאושר להבראה באזור טבריה והכנרת באירוח על בסיס חצי פנסיון דרך השטיח המעופף. מתאים גם לשילוב טיפולי חמי מרפא במתקנים סמוכים. המלון פועל בכשרות גלאט.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "כשרות גלאט מאושרת"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "טיפולי חמי המרפא מתבצעים מחוץ למלון"]}, {"id": 61, "name": "מלון כינר - כנרת", "regionRaw": "טבריה, צפון", "primaryRegion": "טבריה והכנרת", "regions": ["טבריה", "צפון"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא, כשרות גלאט", "kosherGlatt": true, "agency": "אשת טורס", "entitlements": ["הבראה", "טיפול בחמי מרפא (מחוץ למלון)"], "isNew": false, "notes": "", "infoUrl": "url?id=63", "lat": 32.83754, "lng": 35.64445, "shortDesc": "מלון מאושר להבראה באזור טבריה והכנרת באירוח על בסיס פנסיון מלא דרך אשת טורס. מתאים גם לשילוב טיפולי חמי מרפא במתקנים סמוכים. המלון פועל בכשרות גלאט.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "כשרות גלאט מאושרת"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "טיפולי חמי המרפא מתבצעים מחוץ למלון"]}, {"id": 62, "name": "מלון כפר המכביה – רמת גן", "regionRaw": "מרכז", "primaryRegion": "מרכז", "regions": ["מרכז"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=64", "lat": 32.05284, "lng": 34.82186, "shortDesc": "מלון מאושר להבראה באזור מרכז באירוח על בסיס חצי פנסיון דרך אשת טורס.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך אשת טורס במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 63, "name": "מלון לאונרדו פלאזה (פתאל) – ים המלח", "regionRaw": "ים המלח", "primaryRegion": "ים המלח", "regions": ["ים המלח"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["טיפול בחמי מרפא (במלון)", "אסתמה", "הבראה", "פסוריאזיס"], "isNew": false, "notes": "", "infoUrl": "url?id=65", "lat": 31.20251, "lng": 35.36391, "shortDesc": "מלון מאושר להבראה באזור ים המלח באירוח על בסיס פנסיון מלא דרך אשת טורס. כולל מתקני חמי מרפא וטיפולים בתוך שטח המלון.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "חמי מרפא בתוך המלון — נוחות מקסימלית ללא צורך בהסעות", "מאושר גם לזכאי טיפולי פסוריאזיס", "מאושר גם לזכאי הבראת אסתמה"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 64, "name": "מלון לאונרדו קלאב (פתאל) – ים המלח", "regionRaw": "ים המלח", "primaryRegion": "ים המלח", "regions": ["ים המלח"], "boardType": "הכול כלול", "boardRaw": "הכול כלול", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה", "אסתמה", "טיפול בחמי מרפא (במלון)", "פסוריאזיס"], "isNew": false, "notes": "", "infoUrl": "url?id=66", "lat": 31.19253, "lng": 35.36393, "shortDesc": "מלון מאושר להבראה באזור ים המלח באירוח על בסיס הכול כלול דרך השטיח המעופף. כולל מתקני חמי מרפא וטיפולים בתוך שטח המלון.", "pros": ["אירוח הכול כלול — ראש שקט מלא ללא הוצאות נלוות על אוכל ושתייה", "חמי מרפא בתוך המלון — נוחות מקסימלית ללא צורך בהסעות", "מאושר גם לזכאי טיפולי פסוריאזיס", "מאושר גם לזכאי הבראת אסתמה"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 65, "name": "מלון לביא – קיבוץ לביא", "regionRaw": "צפון", "primaryRegion": "צפון", "regions": ["צפון"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא, כשרות גלאט", "kosherGlatt": true, "agency": "השטיח המעופף", "entitlements": ["הבראה", "טיפול בחמי מרפא (מחוץ למלון)"], "isNew": false, "notes": "", "infoUrl": "url?id=67", "lat": 32.78653, "lng": 35.43556, "shortDesc": "מלון מאושר להבראה באזור צפון באירוח על בסיס פנסיון מלא דרך השטיח המעופף. מתאים גם לשילוב טיפולי חמי מרפא במתקנים סמוכים. המלון פועל בכשרות גלאט.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "כשרות גלאט מאושרת"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "טיפולי חמי המרפא מתבצעים מחוץ למלון"]}, {"id": 66, "name": "מלון לוט – ים המלח", "regionRaw": "ים המלח", "primaryRegion": "ים המלח", "regions": ["ים המלח"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["טיפול בחמי מרפא (במלון)", "אסתמה", "הבראה", "פסוריאזיס"], "isNew": false, "notes": "", "infoUrl": "url?id=68", "lat": 31.19877, "lng": 35.365, "shortDesc": "מלון מאושר להבראה באזור ים המלח באירוח על בסיס פנסיון מלא דרך השטיח המעופף. כולל מתקני חמי מרפא וטיפולים בתוך שטח המלון.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "חמי מרפא בתוך המלון — נוחות מקסימלית ללא צורך בהסעות", "מאושר גם לזכאי טיפולי פסוריאזיס", "מאושר גם לזכאי הבראת אסתמה"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 67, "name": "מלון מילוס (הרברט סמואל) – ים המלח", "regionRaw": "ים המלח", "primaryRegion": "ים המלח", "regions": ["ים המלח"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["טיפול בחמי מרפא (במלון)", "אסתמה", "הבראה", "פסוריאזיס"], "isNew": false, "notes": "", "infoUrl": "url?id=69", "lat": 31.19465, "lng": 35.35982, "shortDesc": "מלון מאושר להבראה באזור ים המלח באירוח על בסיס פנסיון מלא דרך אשת טורס. כולל מתקני חמי מרפא וטיפולים בתוך שטח המלון.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "חמי מרפא בתוך המלון — נוחות מקסימלית ללא צורך בהסעות", "מאושר גם לזכאי טיפולי פסוריאזיס", "מאושר גם לזכאי הבראת אסתמה"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 68, "name": "מלון נווה אילן", "regionRaw": "ירושלים", "primaryRegion": "ירושלים והסביבה", "regions": ["ירושלים"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה", "אסתמה"], "isNew": false, "notes": "", "infoUrl": "url?id=70", "lat": 31.81133, "lng": 35.07969, "shortDesc": "מלון מאושר להבראה באזור ירושלים והסביבה באירוח על בסיס חצי פנסיון דרך השטיח המעופף.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "מאושר גם לזכאי הבראת אסתמה"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 69, "name": "מלון נוף גינוסר - קיבוץ גינוסר", "regionRaw": "טבריה, צפון", "primaryRegion": "טבריה והכנרת", "regions": ["טבריה", "צפון"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["טיפול בחמי מרפא (מחוץ למלון)", "הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=71", "lat": 32.84293, "lng": 35.52907, "shortDesc": "מלון מאושר להבראה באזור טבריה והכנרת באירוח על בסיס פנסיון מלא דרך אשת טורס. מתאים גם לשילוב טיפולי חמי מרפא במתקנים סמוכים.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "הזמנה מסודרת דרך אשת טורס במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "טיפולי חמי המרפא מתבצעים מחוץ למלון"]}, {"id": 70, "name": "מלון נחשולים", "regionRaw": "צפון", "primaryRegion": "צפון", "regions": ["צפון"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=72", "lat": 32.61383, "lng": 34.91981, "shortDesc": "מלון מאושר להבראה באזור צפון באירוח על בסיס פנסיון מלא דרך אשת טורס.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "הזמנה מסודרת דרך אשת טורס במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 71, "name": "מלון ניאה – שבי ציון", "regionRaw": "צפון", "primaryRegion": "צפון", "regions": ["צפון"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=73", "lat": 32.98176, "lng": 35.08562, "shortDesc": "מלון מאושר להבראה באזור צפון באירוח על בסיס חצי פנסיון דרך השטיח המעופף.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 72, "name": "מלון פסטורל – כפר בלום", "regionRaw": "צפון", "primaryRegion": "צפון", "regions": ["צפון"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=74", "lat": 33.1675, "lng": 35.61246, "shortDesc": "מלון מאושר להבראה באזור צפון באירוח על בסיס פנסיון מלא דרך אשת טורס.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "הזמנה מסודרת דרך אשת טורס במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 73, "name": "מלון קסיה - ירושלים", "regionRaw": "ירושלים", "primaryRegion": "ירושלים והסביבה", "regions": ["ירושלים"], "boardType": "לינה וארוחת בוקר", "boardRaw": "לינה וארוחת בוקר, כשרות גלאט", "kosherGlatt": true, "agency": "השטיח המעופף", "entitlements": ["הבראה", "אסתמה"], "isNew": false, "notes": "", "infoUrl": "url?id=75", "lat": 31.78035, "lng": 35.21043, "shortDesc": "מלון מאושר להבראה באזור ירושלים והסביבה באירוח על בסיס לינה וארוחת בוקר דרך השטיח המעופף. המלון פועל בכשרות גלאט.", "pros": ["לינה וארוחת בוקר — חופש מלא ליהנות ממסעדות האזור", "מאושר גם לזכאי הבראת אסתמה", "כשרות גלאט מאושרת"], "cons": ["הזכאות כוללת ארוחת בוקר בלבד (ללא צהריים/ערב)", "זמינות חדרים משתנה בהתאם להקצאות חברת התיירות"]}, {"id": 74, "name": "מלון רמדה – חדרה", "regionRaw": "מרכז", "primaryRegion": "מרכז", "regions": ["מרכז"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=76", "lat": 32.43493, "lng": 34.88927, "shortDesc": "מלון מאושר להבראה באזור מרכז באירוח על בסיס חצי פנסיון דרך השטיח המעופף.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 75, "name": "מלון רמדה – ירושלים", "regionRaw": "ירושלים", "primaryRegion": "ירושלים והסביבה", "regions": ["ירושלים"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה", "אסתמה"], "isNew": false, "notes": "", "infoUrl": "url?id=77", "lat": 31.77538, "lng": 35.21194, "shortDesc": "מלון מאושר להבראה באזור ירושלים והסביבה באירוח על בסיס חצי פנסיון דרך אשת טורס.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "מאושר גם לזכאי הבראת אסתמה"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 76, "name": "מלון רנסנס – תל אביב", "regionRaw": "מרכז", "primaryRegion": "מרכז", "regions": ["מרכז"], "boardType": "לינה וארוחת בוקר", "boardRaw": "לינה וארוחת בוקר", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה", "טיפול בחמי מרפא (מחוץ למלון)"], "isNew": false, "notes": "", "infoUrl": "url?id=78", "lat": 32.08395, "lng": 34.77007, "shortDesc": "מלון מאושר להבראה באזור מרכז באירוח על בסיס לינה וארוחת בוקר דרך השטיח המעופף. מתאים גם לשילוב טיפולי חמי מרפא במתקנים סמוכים.", "pros": ["לינה וארוחת בוקר — חופש מלא ליהנות ממסעדות האזור", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["הזכאות כוללת ארוחת בוקר בלבד (ללא צהריים/ערב)", "זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "טיפולי חמי המרפא מתבצעים מחוץ למלון"]}, {"id": 77, "name": "מלון שפיים", "regionRaw": "מרכז", "primaryRegion": "מרכז", "regions": ["מרכז"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה", "טיפול בחמי מרפא (מחוץ למלון)"], "isNew": false, "notes": "", "infoUrl": "url?id=79", "lat": 32.2141, "lng": 34.82611, "shortDesc": "מלון מאושר להבראה באזור מרכז באירוח על בסיס פנסיון מלא דרך השטיח המעופף. מתאים גם לשילוב טיפולי חמי מרפא במתקנים סמוכים.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "טיפולי חמי המרפא מתבצעים מחוץ למלון"]}, {"id": 78, "name": "מלכת שבא – אילת", "regionRaw": "אילת, דרום", "primaryRegion": "אילת", "regions": ["אילת", "דרום"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=80", "lat": 29.55162, "lng": 34.95148, "shortDesc": "מלון מאושר להבראה באזור אילת באירוח על בסיס חצי פנסיון דרך אשת טורס.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך אשת טורס במסגרת זכאות אגף השיקום"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 79, "name": "נבו (ישרוטל) – ים המלח", "regionRaw": "ים המלח", "primaryRegion": "ים המלח", "regions": ["ים המלח"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["טיפול בחמי מרפא (במלון)", "אסתמה", "הבראה", "פסוריאזיס"], "isNew": false, "notes": "", "infoUrl": "url?id=81", "lat": 31.20062, "lng": 35.36717, "shortDesc": "מלון מאושר להבראה באזור ים המלח באירוח על בסיס פנסיון מלא דרך השטיח המעופף. כולל מתקני חמי מרפא וטיפולים בתוך שטח המלון.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "חמי מרפא בתוך המלון — נוחות מקסימלית ללא צורך בהסעות", "מאושר גם לזכאי טיפולי פסוריאזיס", "מאושר גם לזכאי הבראת אסתמה"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 80, "name": "נבל דוד – כפר נחום", "regionRaw": "טבריה, צפון", "primaryRegion": "טבריה והכנרת", "regions": ["טבריה", "צפון"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה", "טיפול בחמי מרפא (מחוץ למלון)"], "isNew": true, "notes": "חדש להזמנות", "infoUrl": "url?id=82", "lat": 32.87844, "lng": 35.57422, "shortDesc": "מלון מאושר להבראה באזור טבריה והכנרת באירוח על בסיס פנסיון מלא דרך אשת טורס. מתאים גם לשילוב טיפולי חמי מרפא במתקנים סמוכים.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "חדש ברשימת המלונות המאושרים להזמנה"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "טיפולי חמי המרפא מתבצעים מחוץ למלון"]}, {"id": 81, "name": "נבל דוד – נתניה", "regionRaw": "מרכז", "primaryRegion": "מרכז", "regions": ["מרכז"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה", "טיפול בחמי מרפא (מחוץ למלון)"], "isNew": false, "notes": "", "infoUrl": "url?id=83", "lat": 32.32438, "lng": 34.84785, "shortDesc": "מלון מאושר להבראה באזור מרכז באירוח על בסיס חצי פנסיון דרך השטיח המעופף. מתאים גם לשילוב טיפולי חמי מרפא במתקנים סמוכים.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "טיפולי חמי המרפא מתבצעים מחוץ למלון"]}, {"id": 82, "name": "נוף כנרת - טבריה", "regionRaw": "טבריה, צפון", "primaryRegion": "טבריה והכנרת", "regions": ["טבריה", "צפון"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה", "טיפול בחמי מרפא (מחוץ למלון)"], "isNew": false, "notes": "", "infoUrl": "url?id=84", "lat": 32.79047, "lng": 35.53481, "shortDesc": "מלון מאושר להבראה באזור טבריה והכנרת באירוח על בסיס פנסיון מלא דרך השטיח המעופף. מתאים גם לשילוב טיפולי חמי מרפא במתקנים סמוכים.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "טיפולי חמי המרפא מתבצעים מחוץ למלון"]}, {"id": 83, "name": "ניר עציון – חוף הכרמל", "regionRaw": "צפון", "primaryRegion": "צפון", "regions": ["צפון"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא, כשרות גלאט", "kosherGlatt": true, "agency": "השטיח המעופף", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=85", "lat": 32.69608, "lng": 34.98731, "shortDesc": "מלון מאושר להבראה באזור צפון באירוח על בסיס פנסיון מלא דרך השטיח המעופף. המלון פועל בכשרות גלאט.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "כשרות גלאט מאושרת"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 84, "name": "סופיה כנרת – טבריה", "regionRaw": "טבריה, צפון", "primaryRegion": "טבריה והכנרת", "regions": ["טבריה", "צפון"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה", "טיפול בחמי מרפא (מחוץ למלון)"], "isNew": false, "notes": "", "infoUrl": "url?id=86", "lat": 32.79719, "lng": 35.53416, "shortDesc": "מלון מאושר להבראה באזור טבריה והכנרת באירוח על בסיס חצי פנסיון דרך השטיח המעופף. מתאים גם לשילוב טיפולי חמי מרפא במתקנים סמוכים.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "טיפולי חמי המרפא מתבצעים מחוץ למלון"]}, {"id": 85, "name": "ספורט קלאב (ישרוטל) – אילת", "regionRaw": "אילת, דרום", "primaryRegion": "אילת", "regions": ["אילת", "דרום"], "boardType": "הכול כלול", "boardRaw": "הכול כלול", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=87", "lat": 29.54815, "lng": 34.95665, "shortDesc": "מלון מאושר להבראה באזור אילת באירוח על בסיס הכול כלול דרך אשת טורס.", "pros": ["אירוח הכול כלול — ראש שקט מלא ללא הוצאות נלוות על אוכל ושתייה", "הזמנה מסודרת דרך אשת טורס במסגרת זכאות אגף השיקום"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 86, "name": "עין גדי - קיבוץ עין גדי", "regionRaw": "ים המלח", "primaryRegion": "ים המלח", "regions": ["ים המלח"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה", "פסוריאזיס"], "isNew": false, "notes": "", "infoUrl": "url?id=88", "lat": 31.45631, "lng": 35.38548, "shortDesc": "מלון מאושר להבראה באזור ים המלח באירוח על בסיס פנסיון מלא דרך אשת טורס.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "מאושר גם לזכאי טיפולי פסוריאזיס"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 87, "name": "ענבר – ערד", "regionRaw": "דרום", "primaryRegion": "דרום", "regions": ["דרום"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה", "אסתמה"], "isNew": false, "notes": "", "infoUrl": "url?id=89", "lat": 31.25927, "lng": 35.21677, "shortDesc": "מלון מאושר להבראה באזור דרום באירוח על בסיס פנסיון מלא דרך אשת טורס.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "מאושר גם לזכאי הבראת אסתמה"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 88, "name": "פרימה המלכים – ירושלים", "regionRaw": "ירושלים", "primaryRegion": "ירושלים והסביבה", "regions": ["ירושלים"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון, כשרות גלאט", "kosherGlatt": true, "agency": "אשת טורס", "entitlements": ["הבראה", "אסתמה"], "isNew": false, "notes": "", "infoUrl": "url?id=90", "lat": 31.77299, "lng": 35.2105, "shortDesc": "מלון מאושר להבראה באזור ירושלים והסביבה באירוח על בסיס חצי פנסיון דרך אשת טורס. המלון פועל בכשרות גלאט.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "מאושר גם לזכאי הבראת אסתמה", "כשרות גלאט מאושרת"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 89, "name": "פרימה מיוזיק – אילת", "regionRaw": "דרום, אילת", "primaryRegion": "אילת", "regions": ["דרום", "אילת"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=91", "lat": 29.5561, "lng": 34.95602, "shortDesc": "מלון מאושר להבראה באזור אילת באירוח על בסיס חצי פנסיון דרך השטיח המעופף.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 90, "name": "פרימה סיטי – תל אביב", "regionRaw": "מרכז", "primaryRegion": "מרכז", "regions": ["מרכז"], "boardType": "לינה וארוחת בוקר", "boardRaw": "לינה וארוחת בוקר", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה", "טיפול בחמי מרפא (מחוץ למלון)"], "isNew": false, "notes": "", "infoUrl": "url?id=92", "lat": 32.07932, "lng": 34.77104, "shortDesc": "מלון מאושר להבראה באזור מרכז באירוח על בסיס לינה וארוחת בוקר דרך השטיח המעופף. מתאים גם לשילוב טיפולי חמי מרפא במתקנים סמוכים.", "pros": ["לינה וארוחת בוקר — חופש מלא ליהנות ממסעדות האזור", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["הזכאות כוללת ארוחת בוקר בלבד (ללא צהריים/ערב)", "זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "טיפולי חמי המרפא מתבצעים מחוץ למלון"]}, {"id": 91, "name": "פרימה פאלאס – ירושלים", "regionRaw": "ירושלים", "primaryRegion": "ירושלים והסביבה", "regions": ["ירושלים"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה", "אסתמה"], "isNew": false, "notes": "", "infoUrl": "url?id=93", "lat": 31.77687, "lng": 35.2106, "shortDesc": "מלון מאושר להבראה באזור ירושלים והסביבה באירוח על בסיס חצי פנסיון דרך אשת טורס.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "מאושר גם לזכאי הבראת אסתמה"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 92, "name": "פרימה רויאל– ירושלים", "regionRaw": "ירושלים", "primaryRegion": "ירושלים והסביבה", "regions": ["ירושלים"], "boardType": "לינה וארוחת בוקר", "boardRaw": "לינה וארוחת בוקר", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה", "אסתמה"], "isNew": false, "notes": "", "infoUrl": "url?id=94", "lat": 31.77923, "lng": 35.2168, "shortDesc": "מלון מאושר להבראה באזור ירושלים והסביבה באירוח על בסיס לינה וארוחת בוקר דרך השטיח המעופף.", "pros": ["לינה וארוחת בוקר — חופש מלא ליהנות ממסעדות האזור", "מאושר גם לזכאי הבראת אסתמה"], "cons": ["הזכאות כוללת ארוחת בוקר בלבד (ללא צהריים/ערב)", "זמינות חדרים משתנה בהתאם להקצאות חברת התיירות"]}, {"id": 93, "name": "קדמא (ישרוטל) – שדה בוקר", "regionRaw": "דרום", "primaryRegion": "דרום", "regions": ["דרום"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=95", "lat": 30.86915, "lng": 34.7938, "shortDesc": "מלון מאושר להבראה באזור דרום באירוח על בסיס חצי פנסיון דרך השטיח המעופף.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 94, "name": "קיסר פרמייר – אילת", "regionRaw": "אילת, דרום", "primaryRegion": "אילת", "regions": ["אילת", "דרום"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=96", "lat": 29.55509, "lng": 34.95294, "shortDesc": "מלון מאושר להבראה באזור אילת באירוח על בסיס פנסיון מלא דרך אשת טורס.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "הזמנה מסודרת דרך אשת טורס במסגרת זכאות אגף השיקום"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 95, "name": "קיסר פרמייר – טבריה", "regionRaw": "צפון, טבריה", "primaryRegion": "טבריה והכנרת", "regions": ["צפון", "טבריה"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["טיפול בחמי מרפא (במלון)", "הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=97", "lat": 32.7917, "lng": 35.53334, "shortDesc": "מלון מאושר להבראה באזור טבריה והכנרת באירוח על בסיס פנסיון מלא דרך אשת טורס. כולל מתקני חמי מרפא וטיפולים בתוך שטח המלון.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "חמי מרפא בתוך המלון — נוחות מקסימלית ללא צורך בהסעות"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 96, "name": "קיסר פרמייר – ירושלים", "regionRaw": "ירושלים", "primaryRegion": "ירושלים והסביבה", "regions": ["ירושלים"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה", "אסתמה"], "isNew": false, "notes": "", "infoUrl": "url?id=98", "lat": 31.77519, "lng": 35.21099, "shortDesc": "מלון מאושר להבראה באזור ירושלים והסביבה באירוח על בסיס פנסיון מלא דרך אשת טורס.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "מאושר גם לזכאי הבראת אסתמה"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 97, "name": "קלאב הוטל – אילת", "regionRaw": "אילת, דרום", "primaryRegion": "אילת", "regions": ["אילת", "דרום"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=99", "lat": 29.5541, "lng": 34.95745, "shortDesc": "מלון מאושר להבראה באזור אילת באירוח על בסיס חצי פנסיון דרך אשת טורס.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "הזמנה מסודרת דרך אשת טורס במסגרת זכאות אגף השיקום"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 98, "name": "קראון פלאזה – תל אביב", "regionRaw": "מרכז", "primaryRegion": "מרכז", "regions": ["מרכז"], "boardType": "חצי פנסיון", "boardRaw": "חצי פנסיון", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה", "טיפול בחמי מרפא (מחוץ למלון)"], "isNew": true, "notes": "חדש להזמנות", "infoUrl": "url?id=100", "lat": 32.07643, "lng": 34.77151, "shortDesc": "מלון מאושר להבראה באזור מרכז באירוח על בסיס חצי פנסיון דרך אשת טורס. מתאים גם לשילוב טיפולי חמי מרפא במתקנים סמוכים.", "pros": ["חצי פנסיון — גמישות לצאת לטייל ולאכול צהריים בחוץ", "חדש ברשימת המלונות המאושרים להזמנה"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "טיפולי חמי המרפא מתבצעים מחוץ למלון"]}, {"id": 99, "name": "קרלטון – נהריה", "regionRaw": "צפון", "primaryRegion": "צפון", "regions": ["צפון"], "boardType": "לינה וארוחת בוקר", "boardRaw": "לינה וארוחת בוקר", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=101", "lat": 33.01079, "lng": 35.08667, "shortDesc": "מלון מאושר להבראה באזור צפון באירוח על בסיס לינה וארוחת בוקר דרך אשת טורס.", "pros": ["לינה וארוחת בוקר — חופש מלא ליהנות ממסעדות האזור", "הזמנה מסודרת דרך אשת טורס במסגרת זכאות אגף השיקום"], "cons": ["הזכאות כוללת ארוחת בוקר בלבד (ללא צהריים/ערב)", "זמינות חדרים משתנה בהתאם להקצאות חברת התיירות"]}, {"id": 100, "name": "רויאל גארדן (ישרוטל) – אילת", "regionRaw": "דרום, אילת", "primaryRegion": "אילת", "regions": ["דרום", "אילת"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "השטיח המעופף", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=102", "lat": 29.55102, "lng": 34.95828, "shortDesc": "מלון מאושר להבראה באזור אילת באירוח על בסיס פנסיון מלא דרך השטיח המעופף.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "הזמנה מסודרת דרך השטיח המעופף במסגרת זכאות אגף השיקום"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 101, "name": "רויאל פלאזה - טבריה", "regionRaw": "טבריה, צפון", "primaryRegion": "טבריה והכנרת", "regions": ["טבריה", "צפון"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה", "טיפול בחמי מרפא (מחוץ למלון)"], "isNew": false, "notes": "", "infoUrl": "url?id=103", "lat": 32.78947, "lng": 35.52973, "shortDesc": "מלון מאושר להבראה באזור טבריה והכנרת באירוח על בסיס פנסיון מלא דרך אשת טורס. מתאים גם לשילוב טיפולי חמי מרפא במתקנים סמוכים.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "הזמנה מסודרת דרך אשת טורס במסגרת זכאות אגף השיקום"], "cons": ["זמינות חדרים משתנה בהתאם להקצאות חברת התיירות", "טיפולי חמי המרפא מתבצעים מחוץ למלון"]}, {"id": 102, "name": "רויאל – ים המלח", "regionRaw": "ים המלח", "primaryRegion": "ים המלח", "regions": ["ים המלח"], "boardType": "פנסיון מלא", "boardRaw": "פנסיון מלא", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["טיפול בחמי מרפא (במלון)", "אסתמה", "הבראה", "פסוריאזיס"], "isNew": false, "notes": "", "infoUrl": "url?id=104", "lat": 31.20188, "lng": 35.36102, "shortDesc": "מלון מאושר להבראה באזור ים המלח באירוח על בסיס פנסיון מלא דרך אשת טורס. כולל מתקני חמי מרפא וטיפולים בתוך שטח המלון.", "pros": ["פנסיון מלא — שלוש ארוחות ביום כלולות בזכאות", "חמי מרפא בתוך המלון — נוחות מקסימלית ללא צורך בהסעות", "מאושר גם לזכאי טיפולי פסוריאזיס", "מאושר גם לזכאי הבראת אסתמה"], "cons": ["ביקוש גבוה בעונות מעבר ובחגים — מומלץ לשריין מראש", "מומלץ לוודא מראש זמינות חדרים נגישים או בקשות מיוחדות"]}, {"id": 103, "name": "תמרה (פתאל) – אשקלון", "regionRaw": "דרום", "primaryRegion": "דרום", "regions": ["דרום"], "boardType": "לינה וארוחת בוקר", "boardRaw": "לינה וארוחת בוקר", "kosherGlatt": false, "agency": "אשת טורס", "entitlements": ["הבראה"], "isNew": false, "notes": "", "infoUrl": "url?id=105", "lat": 31.66611, "lng": 34.56109, "shortDesc": "מלון מאושר להבראה באזור דרום באירוח על בסיס לינה וארוחת בוקר דרך אשת טורס.", "pros": ["לינה וארוחת בוקר — חופש מלא ליהנות ממסעדות האזור", "הזמנה מסודרת דרך אשת טורס במסגרת זכאות אגף השיקום"], "cons": ["הזכאות כוללת ארוחת בוקר בלבד (ללא צהריים/ערב)", "זמינות חדרים משתנה בהתאם להקצאות חברת התיירות"]}];
-    const STORAGE_KEY = 'shikum_community_reviews_v1';
-
-    function loadReviews() {
-      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
-      catch { return {}; }
-    }
-    function saveReviews(data) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    }
-
-    function boardColor(board) {
-      if (board === 'הכול כלול') return '#7c3aed';
-      if (board === 'פנסיון מלא') return '#059669';
-      if (board === 'חצי פנסיון') return '#2563eb';
-      return '#d97706';
-    }
-    function boardClass(board) {
-      if (board === 'הכול כלול') return 'all-inc';
-      if (board === 'פנסיון מלא') return 'full';
-      if (board === 'חצי פנסיון') return 'half';
-      return 'bb';
-    }
-
-    // Init Map
-    const map = L.map('map').setView([31.45, 35.05], 8);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors'
-    }).addTo(map);
-
-    let clusterGroup = L.markerClusterGroup();
-    map.addLayer(clusterGroup);
-
-    function getAvgRating(hotelId) {
-      const revs = loadReviews()[hotelId] || [];
-      if (!revs.length) return null;
-      const sum = revs.reduce((a, r) => a + r.rating, 0);
-      return { avg: (sum / revs.length).toFixed(1), count: revs.length };
-    }
-
-    function render() {
-      const q = document.getElementById('searchInput').value.trim().toLowerCase();
-      const region = document.getElementById('regionSelect').value;
-      const board = document.getElementById('boardSelect').value;
-      const agency = document.getElementById('agencySelect').value;
-      const ent = document.getElementById('entitlementSelect').value;
-      const glatt = document.getElementById('glattOnly').checked;
-      const isNew = document.getElementById('newOnly').checked;
-
-      const filtered = HOTELS.filter(h => {
-        if (q && !(h.name.toLowerCase().includes(q) || h.regionRaw.toLowerCase().includes(q) || h.agency.toLowerCase().includes(q))) return false;
-        if (region && h.primaryRegion !== region) return false;
-        if (board && h.boardType !== board) return false;
-        if (agency && h.agency !== agency) return false;
-        if (ent && !h.entitlements.includes(ent)) return false;
-        if (glatt && !h.kosherGlatt) return false;
-        if (isNew && !h.isNew) return false;
-        return true;
-      });
-
-      document.getElementById('countPill').textContent = `מציג ${filtered.length} מתוך ${HOTELS.length} מלונות`;
-
-      // Update Map
-      clusterGroup.clearLayers();
-      filtered.forEach(h => {
-        const icon = L.divIcon({
-          className: 'custom-pin',
-          html: `<div style="width:16px;height:16px;border-radius:50%;background:${boardColor(h.boardType)};border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.35);"></div>`,
-          iconSize: [16, 16],
-          iconAnchor: [8, 8]
-        });
-        const marker = L.marker([h.lat, h.lng], { icon });
-        marker.bindTooltip(`<strong>${h.name}</strong><br/>${h.boardType} • ${h.agency}`);
-        marker.on('click', () => openHotelModal(h));
-        clusterGroup.addLayer(marker);
-      });
-
-      // Update List
-      const listEl = document.getElementById('hotelList');
-      listEl.innerHTML = '';
-      filtered.forEach(h => {
-        const rating = getAvgRating(h.id);
-        const card = document.createElement('div');
-        card.className = 'hotel-card';
-        card.innerHTML = `
-          <div class="hotel-card-top">
-            <div class="hotel-name">${h.name}</div>
-            <div style="font-size:12px;color:#b45309;font-weight:700;white-space:nowrap;">
-              ${rating ? `★ ${rating.avg} (${rating.count})` : 'ללא ביקורות'}
-            </div>
-          </div>
-          <div style="font-size:12px;color:var(--muted);">${h.primaryRegion} • ${h.agency}</div>
-          <div class="badges">
-            <span class="badge ${boardClass(h.boardType)}">${h.boardType}</span>
-            ${h.kosherGlatt ? '<span class="badge glatt">כשרות גלאט</span>' : ''}
-            ${h.isNew ? '<span class="badge new">חדש להזמנות</span>' : ''}
-          </div>
-        `;
-        card.onclick = () => {
-          map.setView([h.lat, h.lng], 14);
-          openHotelModal(h);
-        };
-        listEl.appendChild(card);
-      });
-    }
-
-    // Compress image to DataURL for lightweight local/cloud storage
-    function compressImage(file, maxWidth = 900) {
-      return new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          const img = new Image();
-          img.onload = () => {
-            const canvas = document.createElement('canvas');
-            const scale = Math.min(1, maxWidth / img.width);
-            canvas.width = img.width * scale;
-            canvas.height = img.height * scale;
-            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL('image/jpeg', 0.72));
-          };
-          img.src = e.target.result;
-        };
-        reader.readAsDataURL(file);
-      });
-    }
-
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function openHotelModal(h) {
-      const modal = document.getElementById('hotelModal');
-      document.getElementById('mTitle').textContent = h.name;
-      document.getElementById('mSub').textContent = `${h.regionRaw} • חברת תיירות: ${h.agency}`;
-
-      const revs = loadReviews()[h.id] || [];
-      let selectedRating = 5;
-
-      const body = document.getElementById('mBody');
-      body.innerHTML = `
-        <div class="entitlement-box">
-          <h3>מה הזכאות כוללת</h3>
-          <div style="font-size:13.5px;line-height:1.6;">
-            <strong>בסיס אירוח:</strong> ${h.boardRaw}<br/>
-            <strong>סוגי זכאות מאושרים:</strong> ${h.entitlements.join(' • ')}<br/>
-            <strong>הזמנה דרך:</strong> ${h.agency}
-          </div>
-        </div>
-
-        <div style="font-size:14px;line-height:1.6;">${h.shortDesc}</div>
-
-        <div class="pros-cons">
-          <div class="pc-box">
-            <h4 style="color:#059669;">יתרונות בולטים</h4>
-            <ul>${h.pros.map(p => `<li>${p}</li>`).join('')}</ul>
-          </div>
-          <div class="pc-box">
-            <h4 style="color:#dc2626;">נקודות לשים לב</h4>
-            <ul>${h.cons.map(c => `<li>${c}</li>`).join('')}</ul>
-          </div>
-        </div>
-
-        <div class="review-form">
-          <h4 style="margin:0;">הוספת ביקורת קהילתית</h4>
-          <div class="stars-input" id="starsInput">
-            ${[1,2,3,4,5].map(n => `<span data-v="${n}" class="active">★</span>`).join('')}
-          </div>
-          <input type="text" id="revAuthor" placeholder="שם / כינוי (אופציונלי)" />
-          <textarea id="revText" rows="3" placeholder="איך היו החדרים, האוכל, הספא והשירות?"></textarea>
-          <input type="file" id="revPhotos" accept="image/*" multiple />
-          <button class="btn-primary" id="submitRevBtn">פרסם ביקורת</button>
-        </div>
-
-        <div>
-          <h4 style="margin:0 0 10px;">ביקורות (${revs.length})</h4>
-          <div id="reviewsList" style="display:grid;gap:10px;">
-            ${revs.length ? revs.map(r => `
-              <div class="review-item">
-                <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;">
-                  <strong>${escapeHtml(r.author || 'חבר קהילה')}</strong>
-                  <span style="color:#f59e0b;">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
-                </div>
-                <div style="font-size:13.5px;line-height:1.5;">${escapeHtml(r.text)}</div>
-                ${r.photos && r.photos.length ? `<div class="review-photos">${r.photos.map(src => `<img src="${src}" onclick="window.open(this.src)" />`).join('')}</div>` : ''}
-                <div style="font-size:11px;color:var(--muted);margin-top:6px;">${escapeHtml(r.date)}</div>
-              </div>
-            `).join('') : '<div style="font-size:13px;color:var(--muted);">עדיין אין ביקורות למלון זה. היו הראשונים לשתף!</div>'}
-          </div>
-        </div>
-      `;
-
-      // Star selector
-      const starEls = body.querySelectorAll('#starsInput span');
-      starEls.forEach(el => {
-        el.onclick = () => {
-          selectedRating = Number(el.dataset.v);
-          starEls.forEach(s => s.classList.toggle('active', Number(s.dataset.v) <= selectedRating));
-        };
-      });
-
-      // Submit review
-      body.querySelector('#submitRevBtn').onclick = async () => {
-        const text = body.querySelector('#revText').value.trim();
-        if (!text) { alert('נא לכתוב תוכן לביקורת'); return; }
-        const author = body.querySelector('#revAuthor').value.trim();
-        const files = Array.from(body.querySelector('#revPhotos').files).slice(0, 4);
-        const photos = [];
-        for (const f of files) {
-          photos.push(await compressImage(f));
-        }
-        const all = loadReviews();
-        all[h.id] = all[h.id] || [];
-        all[h.id].unshift({
-          author,
-          rating: selectedRating,
-          text,
-          photos,
-          date: new Date().toLocaleDateString('he-IL')
-        });
-        saveReviews(all);
-        render();
-        openHotelModal(h);
-      };
-
-      modal.classList.add('open');
-    }
-
-    document.getElementById('closeModal').onclick = () => document.getElementById('hotelModal').classList.remove('open');
-    document.getElementById('hotelModal').onclick = (e) => {
-      if (e.target.id === 'hotelModal') e.target.classList.remove('open');
-    };
-
-    ['searchInput', 'regionSelect', 'boardSelect', 'agencySelect', 'entitlementSelect', 'glattOnly', 'newOnly']
-      .forEach(id => document.getElementById(id).addEventListener('input', render));
-
-    render();
-  </script>
+  <script type="module" src="./assets/app.js"></script>
 </body>
 </html>

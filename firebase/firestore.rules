@@ -13,12 +13,17 @@ service cloud.firestore {
     }
 
     // פרופילי משתמשים וסטטוס אימות קהילתי
+    // רק ה-Serverless Function (/api/verify-member עם Firebase Admin SDK) רשאי להגדיר verified=true
     match /users/{userId} {
       allow read: if isSignedIn() && request.auth.uid == userId;
-      // מומלץ לבצע עדכון של verified=true דרך Cloud Function / API Route ב-Vercel
-      allow create: if isSignedIn() && request.auth.uid == userId;
-      allow update: if isSignedIn() && request.auth.uid == userId
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role']));
+
+      allow create: if isSignedIn()
+        && request.auth.uid == userId
+        && !request.resource.data.keys().hasAny(['verified', 'role']);
+
+      allow update: if isSignedIn()
+        && request.auth.uid == userId
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['verified', 'role']);
     }
 
     // ביקורות מלונות
@@ -28,11 +33,15 @@ service cloud.firestore {
 
       allow create: if isVerifiedMember()
         && request.resource.data.userId == request.auth.uid
+        && request.resource.data.hotelId is int
+        && request.resource.data.rating is int
         && request.resource.data.rating >= 1
         && request.resource.data.rating <= 5
         && request.resource.data.text is string
         && request.resource.data.text.size() >= 5
-        && request.resource.data.text.size() <= 2000;
+        && request.resource.data.text.size() <= 2000
+        && (!('photos' in request.resource.data)
+            || (request.resource.data.photos is list && request.resource.data.photos.size() <= 4));
 
       allow update, delete: if isSignedIn()
         && resource.data.userId == request.auth.uid;

@@ -2,34 +2,46 @@
 
 > **מיזם קהילתי עצמאי:** אתר זה פותח על ידי הקהילה ולמען הקהילה בקוד פתוח, ו**אינו קשור, אינו מופעל ואינו ממומן על ידי משרד הביטחון או אגף השיקום**. המידע מבוסס על נתונים פומביים וחוות דעת גולשים, ואינו מחליף בדיקה רשמית מול אגף השיקום או חברות התיירות.
 
-אתר מפה וביקורות אינטראקטיבי בעברית (RTL) המרכז את כל **103 המלונות** שבהם ניתן לממש זכאות לימי הבראה של אגף השיקום.
+אתר מפה וביקורות אינטראקטיבי בעברית (RTL) המרכז את כל המלונות שבהם ניתן לממש זכאות לימי הבראה וחמי מרפא של אגף השיקום.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/import?s=https://github.com/KanielDatz/shikum-hotels)
+- **אתר חי:** https://shikum-hotels.vercel.app/
+- [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/import?s=https://github.com/KanielDatz/shikum-hotels)
 
 ## תכונות עיקריות
-- **מפה אינטראקטיבית של ישראל** (`Leaflet` + `MarkerCluster`) עם קידוד צבע לפי סוג אירוח (הכל כלול / פנסיון מלא / חצי פנסיון / לינה וארוחת בוקר).
-- **סינון מתקדם:** חיפוש חופשי, אזור, בסיס אירוח, כשרות גלאט, חברת תיירות (`אשת טורס` / `השטיח המעופף`), סוג זכאות (הבראה, חמי מרפא במלון/מחוץ למלון, אסתמה, פסוריאזיס) ומסנן "חדש להזמנות".
-- **כרטיס מלון וביקורות קהילה:** תיאור, יתרונות וחסרונות, דירוג כוכבים, והעלאת תמונות דחוסות (נשמר כרגע ב-`localStorage` במצב MVP, עם חוקי Firebase מוכנים לחיבור לפרודקשן).
+- **מפה אינטראקטיבית של ישראל** (`Leaflet` + `MarkerCluster`) עם קידוד צבע לפי סוג אירוח וכפתורי סינון מהירים לפי סוגי זכאות ישירות על המפה.
+- **סינון מתקדם:** חיפוש חופשי, אזור, בסיס אירוח, כשרות גלאט, חברת תיירות (`אשת טורס` / `השטיח המעופף`), סוגי זכאות ומסנן "חדש להזמנות".
+- **ביקורות קהילה בזמן אמת (Firebase Auth + Firestore + Storage):**
+  - התחברות עם Google Sign-In.
+  - **אימות קהילתי ללא איסוף PHI/תעודות (`/api/verify-member`):** קוד הזמנה קהילתי + שאלת סינון קהילתית המאומתים בשרת באמצעות Firebase Admin SDK (לעולם לא מבקשים ת"ז, תעודת נכה או מסמכים רפואיים).
+  - העלאת עד 4 תמונות דחוסות לכל ביקורת.
+  - **Fallback אוטומטי ל-`localStorage`:** אם משתני Firebase טרם הוגדרו ב-Vercel, האתר ממשיך לעבוד חלק במצב תצוגה מקומי.
 
 ## מבנה הפרויקט
-- [`index.html`](./index.html) — אפליקציית MVP מלאה ועצמאית (מוכנה לפריסה מיידית ב-Vercel).
-- [`data/hotels.json`](./data/hotels.json) — מאגר 103 המלונות המנורמל כולל קואורדינטות.
-- [`data/shikum_current_list.md`](./data/shikum_current_list.md) — טבלת המקור המלאה.
-- [`vercel.json`](./vercel.json) — הגדרות פריסה ו-Security Headers ל-Vercel.
-- [`firebase/`](./firebase/) — תבנית קונפיגורציה (`firebase-config.example.js`) וחוקי אבטחה ל-Firestore ו-Storage.
-- [`ANTIGRAVITY_BRIEF.md`](./ANTIGRAVITY_BRIEF.md) — תדריך הפיתוח ומפת הדרכים לשלב הבא (Firebase Auth + Gatekeeper קהילתי ללא איסוף PHI/תעודות).
+- [`index.html`](./index.html) + [`assets/app.js`](./assets/app.js) — אפליקציית ה-Web הטוענת את [`data/hotels.json`](./data/hotels.json) כמקור האמת.
+- [`api/public-config.js`](./api/public-config.js) — Vercel Serverless Function המחזיר רק את מפתחות הקונפיגורציה הציבוריים של Firebase.
+- [`api/verify-member.js`](./api/verify-member.js) — Vercel Serverless Function לאימות קהילתי (Gatekeeper) וכתיבת `verified: true` ב-Firestore באמצעות Firebase Admin SDK.
+- [`firebase/`](./firebase/) — חוקי אבטחה ל-Firestore (`firestore.rules`), חוקי Storage (`storage.rules`) ו-`firebase.json`.
+- [`vercel.json`](./vercel.json) — Security Headers והגדרות פריסה ל-Vercel.
 
-## הרצה מקומית
+## הגדרת Firebase + Vercel לפרודקשן
+1. **ב-Firebase Console:**
+   - הפעילו **Authentication → Sign-in method → Google** והוסיפו את הדומיין `shikum-hotels.vercel.app` תחת *Authorized domains*.
+   - צרו **Firestore Database** ופרסו את [`firebase/firestore.rules`](./firebase/firestore.rules).
+   - הפעילו **Firebase Storage** ופרסו את [`firebase/storage.rules`](./firebase/storage.rules).
+   - צרו **Service Account** (Project Settings → Service Accounts → Generate new private key).
+2. **ב-Vercel Project Settings → Environment Variables** (ראו [`.env.example`](./.env.example)):
+   - `VITE_FIREBASE_API_KEY`
+   - `VITE_FIREBASE_AUTH_DOMAIN`
+   - `VITE_FIREBASE_PROJECT_ID`
+   - `VITE_FIREBASE_STORAGE_BUCKET`
+   - `VITE_FIREBASE_MESSAGING_SENDER_ID`
+   - `VITE_FIREBASE_APP_ID`
+   - `FIREBASE_SERVICE_ACCOUNT` (מחרוזת ה-JSON של ה-Service Account או קידוד Base64 שלה)
+   - `COMMUNITY_INVITE_CODE` (קוד ההזמנה הקהילתי שמופץ בקבוצות הסגורות)
+3. בצעו **Redeploy** ב-Vercel — האתר יעבור אוטומטית ממצב תצוגה מקומי למצב ענן Firebase מלא.
+
+## הרצה ובדיקות מקומיות
 ```bash
+npm test
 python3 -m http.server 8080
 ```
-לאחר מכן פתחו `http://localhost:8080`.
-
-## פריסה ל-Vercel
-הריפו מוכן לפריסה סטטית ללא צעד Build:
-1. היכנסו ל-[Vercel Import](https://vercel.com/new/import?s=https://github.com/KanielDatz/shikum-hotels) (או `vercel.com/new` → Import `KanielDatz/shikum-hotels`).
-2. השאירו את Framework Preset על **Other** (ללא Build Command, Output Directory ריק / שורש).
-3. לחצו **Deploy** — כל `git push` לענף `main` יתפרס אוטומטית.
-
-## עקרונות פרטיות
-בחיבור עתידי של אימות זכאים (Gatekeeper), **חל איסור מוחלט** לבקש העלאת תעודת נכה, ת"ז או מסמכים רפואיים. האימות יבוצע באמצעות קוד הזמנה קהילתי ושאלת סינון קהילתית בלבד דרך Vercel Serverless Function (`/api/verify-member`).

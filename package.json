@@ -1,0 +1,15 @@
+{
+  "name": "shikum-hotels",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Interactive community map and reviews of rehabilitation convalescence hotels in Israel (independent open-source community project)",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.7.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
