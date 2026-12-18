@@ -234,7 +234,7 @@ function render() {
                 rating
                   ? `★ ${rating.avg} (${rating.count})`
                   : extRating
-                    ? `<span title="דירוג ${extRating.source === 'google' ? 'Google' : 'TripAdvisor'}">🌐 ${Number(extRating.rating).toFixed(1)}</span>`
+                    ? `<span title="דירוג Google">🌐 ${Number(extRating.rating).toFixed(1)}</span>`
                     : h.onlineRating
                       ? `🌐 ${escapeHtml(h.onlineRating)}`
                       : 'ללא ביקורות'
@@ -446,15 +446,13 @@ function buildReviewSectionHtml(h) {
 }
 
 // ---------------------------------------------------------------------------
-// External reviews (Google Maps, TripAdvisor, Booking) via /api/external-reviews
+// Google Maps reviews and photos via /api/external-reviews
 // ---------------------------------------------------------------------------
 const EXT_RATINGS_KEY = 'shikum_ext_ratings_v1';
 const externalCache = new Map();
 
 const EXT_SOURCES = [
   { key: 'google', label: 'Google Maps', icon: 'G', color: '#1a73e8' },
-  { key: 'tripadvisor', label: 'TripAdvisor', icon: 'T', color: '#00aa6c' },
-  { key: 'booking', label: 'Booking.com', icon: 'B', color: '#003580' },
 ];
 
 function loadExtRatings() {
@@ -466,7 +464,7 @@ function loadExtRatings() {
 }
 
 function saveExtRating(hotelId, data) {
-  const best = ['google', 'tripadvisor']
+  const best = ['google']
     .map((k) => ({ source: k, ...data[k] }))
     .find((x) => x.status === 'ok' && typeof x.rating === 'number');
   if (!best) return;
@@ -501,20 +499,18 @@ function externalSkeletonHtml() {
 function extCardHtml(src, d) {
   const url = safeUrl(d && d.url);
   const head = `<div class="ext-card-head"><span class="ext-logo" style="background:${src.color}">${src.icon}</span>${src.label}</div>`;
-  const linkLabel = src.key === 'booking' ? 'לחוות הדעת ב-Booking' : `לכל הביקורות ב-${src.label}`;
+  const linkLabel = `לכל הביקורות ב-${src.label}`;
   const link = url
     ? `<a class="ext-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${linkLabel} ↗</a>`
     : '';
 
   if (!d || d.status !== 'ok') {
     const msg =
-      src.key === 'booking'
-        ? 'Booking לא מאפשרת שליפת ביקורות. אפשר לקרוא אותן ישירות באתר.'
-        : d && d.status === 'not_found'
-          ? 'לא נמצא עמוד תואם. אפשר לחפש ישירות באתר.'
-          : d && d.status === 'error'
-            ? 'הנתונים אינם זמינים כרגע. אפשר לקרוא ישירות באתר.'
-            : `דירוגים וחוות דעת של מטיילים זמינים ב-${src.label}.`;
+      d && d.status === 'not_found'
+        ? 'לא נמצא עמוד תואם. אפשר לחפש ישירות באתר.'
+        : d && d.status === 'error'
+          ? 'הנתונים אינם זמינים כרגע. אפשר לקרוא ישירות באתר.'
+          : `דירוגים וחוות דעת זמינים ב-${src.label}.`;
     return `<div class="ext-card ext-card-link">${head}<div class="ext-empty">${msg}</div>${link}</div>`;
   }
 
@@ -602,8 +598,6 @@ async function loadExternalReviews(h) {
     const q = encodeURIComponent(h.name || '');
     data = {
       google: { status: 'link', url: `https://www.google.com/maps/search/?api=1&query=${q}` },
-      tripadvisor: { status: 'link', url: `https://www.tripadvisor.com/Search?q=${q}` },
-      booking: { status: 'link', url: `https://www.booking.com/searchresults.he.html?ss=${q}` },
     };
   } else {
     externalCache.set(h.id, data);
@@ -723,8 +717,7 @@ function openHotelModal(h) {
 
     <section class="ext-section">
       <div class="section-head">
-        <h3>מה אומרים ברשת</h3>
-        <span class="section-note">גללו הצידה ←</span>
+        <h3>ביקורות Google</h3>
       </div>
       <div class="ext-strip" id="extStrip">${externalSkeletonHtml()}</div>
     </section>

@@ -1,10 +1,9 @@
 /**
  * Vercel Serverless Function: GET /api/external-reviews?id=<hotelId>
  *
- * Aggregates public ratings, review snippets and photos for one hotel from
- * official APIs: Google Places API (New) and TripAdvisor Content API.
- * Booking.com has no public reviews API, so it is returned as a search link.
- * API keys stay server-side. A missing key or upstream failure degrades that
+ * Returns the public Google Maps rating, review snippets, review summary and
+ * photos for one hotel via the official Google Places API (New).
+ * The API key stays server-side. A missing key or upstream failure degrades that
  * source to a search link; the endpoint itself still answers 200.
  */
 
@@ -12,7 +11,6 @@ const CACHE_HEADER = "public, s-maxage=86400, stale-while-revalidate=604800";
 // Used when no source returned real data (missing key, upstream error), so a fix shows up quickly.
 const SHORT_CACHE_HEADER = "public, s-maxage=60";
 const GOOGLE_BASE = "https://places.googleapis.com/v1";
-const TA_BASE = "https://api.content.tripadvisor.com/api/v1";
 const GOOGLE_FIELDS = [
   "id",
   "displayName",
@@ -43,8 +41,6 @@ function searchLinks(hotel) {
   const q = encodeURIComponent(buildSearchQuery(hotel));
   return {
     google: `https://www.google.com/maps/search/?api=1&query=${q}`,
-    tripadvisor: `https://www.tripadvisor.com/Search?q=${q}`,
-    booking: `https://www.booking.com/searchresults.he.html?ss=${q}`,
   };
 }
 
@@ -153,48 +149,6 @@ async function fetchGoogle({ hotel, key, fetchImpl, fallbackUrl }) {
   }
 }
 
-async function fetchTripadvisor({ hotel, key, fetchImpl, fallbackUrl, referer }) {
-  if (!key) return { status: "link", url: fallbackUrl };
-  const k = encodeURIComponent(key);
-  const opts = { headers: { accept: "application/json", Referer: referer } };
-  try {
-    let id = hotel.tripadvisorId ? String(hotel.tripadvisorId) : "";
-    if (!id) {
-      const params = new URLSearchParams({ searchQuery: buildSearchQuery(hotel), category: "hotels", language: "iw" });
-      if (typeof hotel.lat === "number" && typeof hotel.lng === "number") params.set("latLong", `${hotel.lat},${hotel.lng}`);
-      const s = await getJson(fetchImpl, `${TA_BASE}/location/search?key=${k}&${params}`, opts);
-      id = s.data && s.data[0] && String(s.data[0].location_id || "");
-    }
-    if (!id) return { status: "not_found", url: fallbackUrl };
-    const base = `${TA_BASE}/location/${encodeURIComponent(id)}`;
-    const [details, revs] = await Promise.all([
-      getJson(fetchImpl, `${base}/details?key=${k}&language=iw&currency=ILS`, opts),
-      getJson(fetchImpl, `${base}/reviews?key=${k}&language=iw`, opts).catch(() => ({ data: [] })),
-    ]);
-    const rating = parseFloat(details.rating);
-    const count = parseInt(details.num_reviews, 10);
-    return {
-      status: "ok",
-      name: details.name || "",
-      url: details.web_url || fallbackUrl,
-      rating: Number.isFinite(rating) ? rating : null,
-      count: Number.isFinite(count) ? count : 0,
-      ranking: (details.ranking_data && details.ranking_data.ranking_string) || "",
-      reviews: (revs.data || []).slice(0, MAX_REVIEWS).map((r) => ({
-        author: (r.user && r.user.username) || "",
-        rating: typeof r.rating === "number" ? r.rating : null,
-        title: r.title || "",
-        text: r.text || "",
-        date: (r.published_date || "").slice(0, 10),
-        url: r.url || "",
-      })),
-    };
-  } catch (err) {
-    console.warn("TripAdvisor error:", err && err.message);
-    return { status: "error", url: fallbackUrl, detail: safeDetail(err) };
-  }
-}
-
 function cleanKey(value) {
   return String(value || "").trim().replace(/^["']+|["']+$/g, "").trim();
 }
@@ -219,27 +173,11 @@ function createExternalReviewsHandler({ env = process.env, fetchImpl = globalThi
 
     const links = searchLinks(hotel);
     const googleKey = cleanKey(env.GOOGLE_PLACES_API_KEY);
-    const [google, tripadvisor] = await Promise.all([
-      fetchGoogle({ hotel, key: googleKey, fetchImpl, fallbackUrl: links.google }).then((g) =>
-        g.status === "error" ? { ...g, detail: `${g.detail} (${keyFingerprint(googleKey)})` } : g
-      ),
-      fetchTripadvisor({
-        hotel,
-        key: cleanKey(env.TRIPADVISOR_API_KEY),
-        fetchImpl,
-        fallbackUrl: links.tripadvisor,
-        referer: env.SITE_URL || "https://shikum-hotels.vercel.app",
-      }),
-    ]);
+    let google = await fetchGoogle({ hotel, key: googleKey, fetchImpl, fallbackUrl: links.google });
+    if (google.status === "error") google = { ...google, detail: `${google.detail} (${keyFingerprint(googleKey)})` };
 
-    const allOk = google.status === "ok" && (tripadvisor.status === "ok" || !env.TRIPADVISOR_API_KEY);
-    res.setHeader("Cache-Control", allOk ? CACHE_HEADER : SHORT_CACHE_HEADER);
-    return res.status(200).json({
-      hotelId: hotel.id,
-      google,
-      tripadvisor,
-      booking: { status: "link", url: links.booking },
-    });
+    res.setHeader("Cache-Control", google.status === "ok" ? CACHE_HEADER : SHORT_CACHE_HEADER);
+    return res.status(200).json({ hotelId: hotel.id, google });
   };
 }
 

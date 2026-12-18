@@ -9,7 +9,7 @@ const { createPlacePhotoHandler } = require("../api/place-photo");
 
 const HOTELS = [
   { id: 1, name: "אגמים (ישרוטל) – אילת", primaryRegion: "אילת", lat: 29.55, lng: 34.96 },
-  { id: 2, name: "מלון עם מזהה", primaryRegion: "ים המלח", lat: 31.2, lng: 35.36, googlePlaceId: "ChIJfixed", tripadvisorId: "777" },
+  { id: 2, name: "מלון עם מזהה", primaryRegion: "ים המלח", lat: 31.2, lng: 35.36, googlePlaceId: "ChIJfixed", },
 ];
 
 function mockRes() {
@@ -58,27 +58,13 @@ function makeFetch({ googleThrows = false } = {}) {
       if (u.includes("places:searchText")) return jsonResponse({ places: [GOOGLE_PLACE] });
       return jsonResponse(GOOGLE_PLACE);
     }
-    if (u.includes("/location/search")) return jsonResponse({ data: [{ location_id: "555" }] });
-    if (u.includes("/details")) {
-      return jsonResponse({
-        rating: "4.5",
-        num_reviews: "1200",
-        ranking_data: { ranking_string: "#3 of 50 hotels in Eilat" },
-        web_url: "https://www.tripadvisor.com/Hotel_Review-555",
-      });
-    }
-    if (u.includes("/reviews")) {
-      return jsonResponse({
-        data: [{ rating: 4, title: "Nice", text: "Good stay", published_date: "2026-10-01T00:00:00Z", url: "https://www.tripadvisor.com/r/1", user: { username: "rina" } }],
-      });
-    }
     return jsonResponse({}, false, 404);
   };
   fn.calls = calls;
   return fn;
 }
 
-const KEYS = { GOOGLE_PLACES_API_KEY: "G_SECRET_KEY", TRIPADVISOR_API_KEY: "TA_SECRET_KEY" };
+const KEYS = { GOOGLE_PLACES_API_KEY: "G_SECRET_KEY" };
 
 test("buildSearchQuery strips punctuation from hotel name", () => {
   assert.equal(buildSearchQuery(HOTELS[0]), "אגמים ישרוטל אילת");
@@ -100,7 +86,7 @@ test("external-reviews returns 404 for unknown hotel", async () => {
   assert.equal(res.statusCode, 404);
 });
 
-test("without keys every source falls back to a search link", async () => {
+test("without a key google falls back to a search link", async () => {
   const fetchImpl = makeFetch();
   const h = createExternalReviewsHandler({ env: {}, fetchImpl, hotels: HOTELS });
   const res = mockRes();
@@ -108,14 +94,12 @@ test("without keys every source falls back to a search link", async () => {
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.google.status, "link");
   assert.match(res.body.google.url, /google\.com\/maps/);
-  assert.equal(res.body.tripadvisor.status, "link");
-  assert.match(res.body.tripadvisor.url, /tripadvisor/);
-  assert.equal(res.body.booking.status, "link");
-  assert.match(res.body.booking.url, /booking\.com/);
+  assert.equal(res.body.tripadvisor, undefined);
+  assert.equal(res.body.booking, undefined);
   assert.equal(fetchImpl.calls.length, 0);
 });
 
-test("google and tripadvisor data are normalized and keys never leak", async () => {
+test("google data is normalized and the key never leaks", async () => {
   const fetchImpl = makeFetch();
   const h = createExternalReviewsHandler({ env: KEYS, fetchImpl, hotels: HOTELS });
   const res = mockRes();
@@ -130,20 +114,12 @@ test("google and tripadvisor data are normalized and keys never leak", async () 
   assert.equal(g.reviews[0].text, "Great breakfast");
   assert.equal(g.photos[0].src, "/api/place-photo?name=places%2FChIJabc%2Fphotos%2FPH1");
   assert.equal(g.photos[0].attribution, "Dana");
-  const t = res.body.tripadvisor;
-  assert.equal(t.status, "ok");
-  assert.equal(t.rating, 4.5);
-  assert.equal(t.count, 1200);
-  assert.equal(t.ranking, "#3 of 50 hotels in Eilat");
-  assert.equal(t.reviews[0].author, "rina");
-  assert.equal(t.reviews[0].title, "Nice");
   const s = JSON.stringify(res.body);
   assert.ok(!s.includes("G_SECRET_KEY"));
-  assert.ok(!s.includes("TA_SECRET_KEY"));
   assert.match(res.headers["Cache-Control"], /s-maxage=86400/);
 });
 
-test("googlePlaceId and tripadvisorId overrides skip searching", async () => {
+test("googlePlaceId override skips searching", async () => {
   const fetchImpl = makeFetch();
   const h = createExternalReviewsHandler({ env: KEYS, fetchImpl, hotels: HOTELS });
   const res = mockRes();
@@ -151,18 +127,15 @@ test("googlePlaceId and tripadvisorId overrides skip searching", async () => {
   const urls = fetchImpl.calls.map((c) => c.url);
   assert.ok(urls.some((u) => u.includes("/v1/places/ChIJfixed")));
   assert.ok(!urls.some((u) => u.includes("searchText")));
-  assert.ok(!urls.some((u) => u.includes("/location/search")));
-  assert.ok(urls.some((u) => u.includes("/location/777/details")));
 });
 
-test("a failing source does not break the others", async () => {
+test("a failing upstream still answers 200 with a link", async () => {
   const h = createExternalReviewsHandler({ env: KEYS, fetchImpl: makeFetch({ googleThrows: true }), hotels: HOTELS });
   const res = mockRes();
   await h({ method: "GET", query: { id: "1" } }, res);
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.google.status, "error");
   assert.match(res.body.google.url, /google\.com\/maps/);
-  assert.equal(res.body.tripadvisor.status, "ok");
 });
 
 test("place-photo rejects names outside the Google photo pattern", async () => {
