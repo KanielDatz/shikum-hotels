@@ -202,3 +202,26 @@ test("fallback responses are cached briefly so config fixes show up fast", async
   await h({ method: "GET", query: { id: "1" } }, res);
   assert.match(res.headers["Cache-Control"], /s-maxage=60\b/);
 });
+
+test("google retries without optional fields when the full field mask is rejected", async () => {
+  const masks = [];
+  const fetchImpl = async (url, opts = {}) => {
+    const u = String(url);
+    if (u.includes("places:searchText")) {
+      const mask = opts.headers["X-Goog-FieldMask"];
+      masks.push(mask);
+      if (mask.includes("reviewSummary")) {
+        return { ok: false, status: 400, json: async () => ({ error: { message: "Invalid field: reviewSummary" } }) };
+      }
+      return jsonResponse({ places: [{ ...GOOGLE_PLACE, reviewSummary: undefined, editorialSummary: { text: "Beach resort" } }] });
+    }
+    return jsonResponse({}, false, 404);
+  };
+  const h = createExternalReviewsHandler({ env: { GOOGLE_PLACES_API_KEY: "k" }, fetchImpl, hotels: HOTELS });
+  const res = mockRes();
+  await h({ method: "GET", query: { id: "1" } }, res);
+  assert.equal(masks.length, 2);
+  assert.ok(!masks[1].includes("reviewSummary"));
+  assert.equal(res.body.google.status, "ok");
+  assert.equal(res.body.google.summary, "Beach resort");
+});

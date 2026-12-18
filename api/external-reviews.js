@@ -24,6 +24,9 @@ const GOOGLE_FIELDS = [
   "reviewSummary",
   "editorialSummary",
 ];
+// Newer/optional fields that some projects or regions reject with 400; retried without them.
+const OPTIONAL_GOOGLE_FIELDS = new Set(["reviewSummary"]);
+const BASIC_GOOGLE_FIELDS = GOOGLE_FIELDS.filter((f) => !OPTIONAL_GOOGLE_FIELDS.has(f));
 const MAX_PHOTOS = 6;
 const MAX_REVIEWS = 5;
 const TIMEOUT_MS = 8000;
@@ -55,7 +58,18 @@ function withTimeout(fetchImpl, url, opts = {}) {
 
 async function getJson(fetchImpl, url, opts) {
   const r = await withTimeout(fetchImpl, url, opts);
-  if (!r || !r.ok) throw new Error(`Upstream ${r ? r.status : "no response"}`);
+  if (!r || !r.ok) {
+    let detail = "";
+    try {
+      const body = await r.json();
+      detail = (body && body.error && (body.error.message || body.error.status)) || body.message || "";
+    } catch {
+      /* non-JSON error body */
+    }
+    const err = new Error(`Upstream ${r ? r.status : "no response"}${detail ? `: ${detail}` : ""}`);
+    err.status = r ? r.status : 0;
+    throw err;
+  }
   return r.json();
 }
 
@@ -96,24 +110,32 @@ async function fetchGoogle({ hotel, key, fetchImpl, fallbackUrl }) {
   if (!key) return { status: "link", url: fallbackUrl };
   try {
     const headers = { "X-Goog-Api-Key": key, "Content-Type": "application/json" };
-    let place;
-    if (hotel.googlePlaceId) {
-      place = await getJson(
-        fetchImpl,
-        `${GOOGLE_BASE}/places/${encodeURIComponent(hotel.googlePlaceId)}?languageCode=he&regionCode=IL`,
-        { headers: { ...headers, "X-Goog-FieldMask": GOOGLE_FIELDS.join(",") } }
-      );
-    } else {
-      const body = { textQuery: buildSearchQuery(hotel), languageCode: "he", regionCode: "IL", maxResultCount: 1 };
+    const lookup = async (fields) => {
+      if (hotel.googlePlaceId) {
+        return getJson(
+          fetchImpl,
+          `${GOOGLE_BASE}/places/${encodeURIComponent(hotel.googlePlaceId)}?languageCode=he&regionCode=IL`,
+          { headers: { ...headers, "X-Goog-FieldMask": fields.join(",") } }
+        );
+      }
+      const body = { textQuery: buildSearchQuery(hotel), languageCode: "he", regionCode: "IL", pageSize: 1 };
       if (typeof hotel.lat === "number" && typeof hotel.lng === "number") {
         body.locationBias = { circle: { center: { latitude: hotel.lat, longitude: hotel.lng }, radius: 15000 } };
       }
       const data = await getJson(fetchImpl, `${GOOGLE_BASE}/places:searchText`, {
         method: "POST",
-        headers: { ...headers, "X-Goog-FieldMask": GOOGLE_FIELDS.map((f) => `places.${f}`).join(",") },
+        headers: { ...headers, "X-Goog-FieldMask": fields.map((f) => `places.${f}`).join(",") },
         body: JSON.stringify(body),
       });
-      place = (data.places || [])[0];
+      return (data.places || [])[0];
+    };
+    let place;
+    try {
+      place = await lookup(GOOGLE_FIELDS);
+    } catch (err) {
+      if (err.status !== 400) throw err;
+      console.warn("Google Places full request rejected, retrying basic fields:", err.message);
+      place = await lookup(BASIC_GOOGLE_FIELDS);
     }
     if (!place) return { status: "not_found", url: fallbackUrl };
     return normalizeGooglePlace(place, fallbackUrl);
