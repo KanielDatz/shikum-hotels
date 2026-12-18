@@ -195,3 +195,10 @@ test("place-photo redirects to the Google photoUri", async () => {
   assert.equal(res.headers.Location, "https://lh3.googleusercontent.com/p/xyz");
   assert.match(res.headers["Cache-Control"], /s-maxage=86400/);
 });
+
+test("fallback responses are cached briefly so config fixes show up fast", async () => {
+  const h = createExternalReviewsHandler({ env: {}, fetchImpl: makeFetch(), hotels: HOTELS });
+  const res = mockRes();
+  await h({ method: "GET", query: { id: "1" } }, res);
+  assert.match(res.headers["Cache-Control"], /s-maxage=60\b/);
+});

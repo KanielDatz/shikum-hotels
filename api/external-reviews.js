@@ -9,6 +9,8 @@
  */
 
 const CACHE_HEADER = "public, s-maxage=86400, stale-while-revalidate=604800";
+// Used when no source returned real data (missing key, upstream error), so a fix shows up quickly.
+const SHORT_CACHE_HEADER = "public, s-maxage=60";
 const GOOGLE_BASE = "https://places.googleapis.com/v1";
 const TA_BASE = "https://api.content.tripadvisor.com/api/v1";
 const GOOGLE_FIELDS = [
@@ -189,7 +191,8 @@ function createExternalReviewsHandler({ env = process.env, fetchImpl = globalThi
       }),
     ]);
 
-    res.setHeader("Cache-Control", CACHE_HEADER);
+    const allOk = google.status === "ok" && (tripadvisor.status === "ok" || !env.TRIPADVISOR_API_KEY);
+    res.setHeader("Cache-Control", allOk ? CACHE_HEADER : SHORT_CACHE_HEADER);
     return res.status(200).json({
       hotelId: hotel.id,
       google,
