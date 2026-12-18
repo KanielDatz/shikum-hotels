@@ -195,6 +195,14 @@ async function fetchTripadvisor({ hotel, key, fetchImpl, fallbackUrl, referer })
   }
 }
 
+function cleanKey(value) {
+  return String(value || "").trim().replace(/^["']+|["']+$/g, "").trim();
+}
+
+function keyFingerprint(key) {
+  return `key length ${key.length}, starts with AIza: ${key.startsWith("AIza") ? "yes" : "no"}`;
+}
+
 function createExternalReviewsHandler({ env = process.env, fetchImpl = globalThis.fetch, hotels } = {}) {
   const list = hotels || require("../data/hotels.json");
   const byId = new Map(list.map((h) => [String(h.id), h]));
@@ -210,11 +218,14 @@ function createExternalReviewsHandler({ env = process.env, fetchImpl = globalThi
     if (!hotel) return res.status(404).json({ error: "Hotel not found" });
 
     const links = searchLinks(hotel);
+    const googleKey = cleanKey(env.GOOGLE_PLACES_API_KEY);
     const [google, tripadvisor] = await Promise.all([
-      fetchGoogle({ hotel, key: env.GOOGLE_PLACES_API_KEY, fetchImpl, fallbackUrl: links.google }),
+      fetchGoogle({ hotel, key: googleKey, fetchImpl, fallbackUrl: links.google }).then((g) =>
+        g.status === "error" ? { ...g, detail: `${g.detail} (${keyFingerprint(googleKey)})` } : g
+      ),
       fetchTripadvisor({
         hotel,
-        key: env.TRIPADVISOR_API_KEY,
+        key: cleanKey(env.TRIPADVISOR_API_KEY),
         fetchImpl,
         fallbackUrl: links.tripadvisor,
         referer: env.SITE_URL || "https://shikum-hotels.vercel.app",

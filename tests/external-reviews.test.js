@@ -235,3 +235,17 @@ test("error responses include Google's reason without the key", async () => {
   assert.match(res.body.google.detail, /API key not valid/);
   assert.ok(!res.body.google.detail.includes("AIzaSyFAKE"));
 });
+
+test("key is trimmed of quotes/whitespace and error shows a safe key fingerprint", async () => {
+  let sentKey = "";
+  const fetchImpl = async (url, opts) => {
+    sentKey = opts.headers["X-Goog-Api-Key"];
+    return { ok: false, status: 400, json: async () => ({ error: { message: "API key not valid." } }) };
+  };
+  const h = createExternalReviewsHandler({ env: { GOOGLE_PLACES_API_KEY: ' "AIzaABCDEFGHIJ"\n' }, fetchImpl, hotels: HOTELS });
+  const res = mockRes();
+  await h({ method: "GET", query: { id: "1" } }, res);
+  assert.equal(sentKey, "AIzaABCDEFGHIJ");
+  assert.match(res.body.google.detail, /key length 14, starts with AIza: yes/);
+  assert.ok(!JSON.stringify(res.body).includes("ABCDEFGHIJ"));
+});

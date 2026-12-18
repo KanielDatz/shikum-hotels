@@ -17,7 +17,7 @@ function createPlacePhotoHandler({ env = process.env, fetchImpl = globalThis.fet
     }
     const name = String((req.query && req.query.name) || "");
     if (!NAME_RE.test(name)) return res.status(400).json({ error: "Invalid photo name" });
-    const key = env.GOOGLE_PLACES_API_KEY;
+    const key = String(env.GOOGLE_PLACES_API_KEY || "").trim().replace(/^["']+|["']+$/g, "").trim();
     if (!key) return res.status(503).json({ error: "Photos not configured" });
 
     const w = Math.min(Math.max(parseInt((req.query && req.query.w) || "800", 10) || 800, 100), 1600);
