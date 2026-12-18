@@ -512,7 +512,9 @@ function extCardHtml(src, d) {
         ? 'Booking לא מאפשרת שליפת ביקורות. אפשר לקרוא אותן ישירות באתר.'
         : d && d.status === 'not_found'
           ? 'לא נמצא עמוד תואם. אפשר לחפש ישירות באתר.'
-          : 'הנתונים אינם זמינים כרגע. אפשר לקרוא ישירות באתר.';
+          : d && d.status === 'error'
+            ? 'הנתונים אינם זמינים כרגע. אפשר לקרוא ישירות באתר.'
+            : `דירוגים וחוות דעת של מטיילים זמינים ב-${src.label}.`;
     return `<div class="ext-card ext-card-link">${head}<div class="ext-empty">${msg}</div>${link}</div>`;
   }
 
