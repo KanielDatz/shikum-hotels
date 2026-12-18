@@ -616,6 +616,9 @@
   <script>
     try { if (sessionStorage.getItem('shikum_disclaimer_dismissed_v1') === '1') document.documentElement.classList.add('disclaimer-dismissed'); } catch (e) {}
   </script>
+  <!-- Vercel Web Analytics (cookieless page views) -->
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
   <div class="disclaimer-bar" id="disclaimerBar" role="note">
