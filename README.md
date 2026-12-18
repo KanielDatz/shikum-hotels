@@ -16,10 +16,14 @@
   - העלאת עד 4 תמונות דחוסות לכל ביקורת.
   - **Fallback אוטומטי ל-`localStorage`:** אם משתני Firebase טרם הוגדרו ב-Vercel, האתר ממשיך לעבוד חלק במצב תצוגה מקומי.
 
+- **מה אומרים ברשת:** תמונות, דירוג וקטעי ביקורות מ-Google Maps ו-TripAdvisor, וקישור ל-Booking.com (שאין לו API ציבורי). ביקורות הקהילה מוצגות ראשונות; מקורות חיצוניים מוצגים ברצועה נגללת הצידה.
+
 ## מבנה הפרויקט
 - [`index.html`](./index.html) + [`assets/app.js`](./assets/app.js) — אפליקציית ה-Web הטוענת את [`data/hotels.json`](./data/hotels.json) כמקור האמת.
 - [`api/public-config.js`](./api/public-config.js) — Vercel Serverless Function המחזיר רק את מפתחות הקונפיגורציה הציבוריים של Firebase.
 - [`api/verify-member.js`](./api/verify-member.js) — Vercel Serverless Function לאימות קהילתי (Gatekeeper) וכתיבת `verified: true` ב-Firestore באמצעות Firebase Admin SDK.
+- [`api/external-reviews.js`](./api/external-reviews.js) — מאחד דירוג, ביקורות ותמונות מ-Google Places API (New) ו-TripAdvisor Content API לכל מלון (`?id=`), עם Cache של יממה ב-CDN.
+- [`api/place-photo.js`](./api/place-photo.js) — מפנה לתמונת Google בלי לחשוף את מפתח ה-API.
 - [`firebase/`](./firebase/) — חוקי אבטחה ל-Firestore (`firestore.rules`), חוקי Storage (`storage.rules`) ו-`firebase.json`.
 - [`vercel.json`](./vercel.json) — Security Headers והגדרות פריסה ל-Vercel.
 
@@ -38,6 +42,9 @@
    - `VITE_FIREBASE_APP_ID`
    - `FIREBASE_SERVICE_ACCOUNT` (מחרוזת ה-JSON של ה-Service Account או קידוד Base64 שלה)
    - `COMMUNITY_INVITE_CODE` (קוד ההזמנה הקהילתי שמופץ בקבוצות הסגורות)
+   - `GOOGLE_PLACES_API_KEY` (הפעילו "Places API (New)" והגבילו את המפתח ל-API הזה בלבד, ללא הגבלת אתרים)
+   - `TRIPADVISOR_API_KEY` (אופציונלי)
+   - אם מלון מזוהה לא נכון, הוסיפו ב-`data/hotels.json` את `googlePlaceId` או `tripadvisorId` שלו.
 3. בצעו **Redeploy** ב-Vercel — האתר יעבור אוטומטית ממצב תצוגה מקומי למצב ענן Firebase מלא.
 
 ## הרצה ובדיקות מקומיות
