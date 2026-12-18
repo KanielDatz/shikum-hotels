@@ -163,6 +163,7 @@ function render() {
   const isNew = document.getElementById('newOnly').checked;
 
   syncEntitlementChipState(ent);
+  updateFiltersCount();
 
   const filtered = HOTELS.filter((h) => {
     if (
@@ -972,6 +973,40 @@ async function initFirebaseIfConfigured() {
   }
 }
 
+function initDisclaimer() {
+  const btn = document.getElementById('disclaimerClose');
+  if (!btn) return;
+  btn.onclick = () => {
+    document.documentElement.classList.add('disclaimer-dismissed');
+    try {
+      localStorage.setItem('shikum_disclaimer_dismissed_v1', '1');
+    } catch {
+      /* storage disabled: hidden for this visit only */
+    }
+  };
+}
+
+function updateFiltersCount() {
+  const active = ['regionSelect', 'boardSelect', 'agencySelect', 'entitlementSelect'].filter(
+    (id) => document.getElementById(id).value
+  ).length + ['glattOnly', 'newOnly'].filter((id) => document.getElementById(id).checked).length;
+  const el = document.getElementById('filtersCount');
+  if (!el) return;
+  el.textContent = String(active);
+  el.hidden = active === 0;
+}
+
+function initFiltersToggle() {
+  const btn = document.getElementById('filtersToggle');
+  const panel = document.getElementById('filtersAdvanced');
+  if (!btn || !panel) return;
+  btn.onclick = () => {
+    const open = !panel.classList.contains('open');
+    panel.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', String(open));
+  };
+}
+
 async function bootstrap() {
   // Wire modal close handlers
   document.getElementById('closeModal').onclick = () => {
@@ -993,6 +1028,9 @@ async function bootstrap() {
     }
   };
   document.getElementById('verifyForm').addEventListener('submit', handleVerifySubmit);
+
+  initDisclaimer();
+  initFiltersToggle();
 
   ['searchInput', 'regionSelect', 'boardSelect', 'agencySelect', 'entitlementSelect', 'glattOnly', 'newOnly'].forEach(
     (id) => document.getElementById(id).addEventListener('input', render)
