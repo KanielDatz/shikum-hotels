@@ -225,3 +225,13 @@ test("google retries without optional fields when the full field mask is rejecte
   assert.equal(res.body.google.status, "ok");
   assert.equal(res.body.google.summary, "Beach resort");
 });
+
+test("error responses include Google's reason without the key", async () => {
+  const fetchImpl = async () => ({ ok: false, status: 400, json: async () => ({ error: { message: "API key not valid. Key AIzaSyFAKEFAKEFAKEFAKEFAKEFAKE123 rejected" } }) });
+  const h = createExternalReviewsHandler({ env: { GOOGLE_PLACES_API_KEY: "k" }, fetchImpl, hotels: HOTELS });
+  const res = mockRes();
+  await h({ method: "GET", query: { id: "1" } }, res);
+  assert.equal(res.body.google.status, "error");
+  assert.match(res.body.google.detail, /API key not valid/);
+  assert.ok(!res.body.google.detail.includes("AIzaSyFAKE"));
+});

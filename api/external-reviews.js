@@ -73,6 +73,14 @@ async function getJson(fetchImpl, url, opts) {
   return r.json();
 }
 
+// Upstream error text for diagnostics, with anything key-like removed.
+function safeDetail(err) {
+  return String((err && err.message) || "")
+    .replace(/AIza[0-9A-Za-z_-]{10,}/g, "[key]")
+    .replace(/key=[^&\s]+/gi, "key=[key]")
+    .slice(0, 300);
+}
+
 function normalizeGooglePlace(place, fallbackUrl) {
   const photos = (place.photos || []).slice(0, MAX_PHOTOS).map((p) => {
     const a = (p.authorAttributions || [])[0] || {};
@@ -141,7 +149,7 @@ async function fetchGoogle({ hotel, key, fetchImpl, fallbackUrl }) {
     return normalizeGooglePlace(place, fallbackUrl);
   } catch (err) {
     console.warn("Google Places error:", err && err.message);
-    return { status: "error", url: fallbackUrl };
+    return { status: "error", url: fallbackUrl, detail: safeDetail(err) };
   }
 }
 
@@ -183,7 +191,7 @@ async function fetchTripadvisor({ hotel, key, fetchImpl, fallbackUrl, referer })
     };
   } catch (err) {
     console.warn("TripAdvisor error:", err && err.message);
-    return { status: "error", url: fallbackUrl };
+    return { status: "error", url: fallbackUrl, detail: safeDetail(err) };
   }
 }
 
