@@ -10,7 +10,11 @@
  *    - Works immediately out of the box using browser localStorage so the site never breaks
  */
 
+import { inject } from '@vercel/analytics';
 import { createPanels } from './panels.js';
+
+// Initialize Vercel Web Analytics
+inject();
 
 const STORAGE_KEY = 'shikum_community_reviews_v1';
 const FIREBASE_CDN_VERSION = '10.14.1';
