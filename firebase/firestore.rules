@@ -90,6 +90,7 @@ service cloud.firestore {
         && request.resource.data.message.size() <= 2000
         && request.resource.data.status == 'new'
         && (!('hotelId' in request.resource.data) || request.resource.data.hotelId == null || request.resource.data.hotelId is int)
+        && (!('contact' in request.resource.data) || (request.resource.data.contact is string && request.resource.data.contact.size() <= 200))
         && !('adminNote' in request.resource.data);
 
       allow read: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);

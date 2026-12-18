@@ -16,7 +16,11 @@
   - העלאת עד 4 תמונות דחוסות לכל ביקורת.
   - **Fallback אוטומטי ל-`localStorage`:** אם משתני Firebase טרם הוגדרו ב-Vercel, האתר ממשיך לעבוד חלק במצב תצוגה מקומי.
 
-- **ביקורות Google:** תמונות, דירוג, סיכום וקטעי ביקורות מ-Google Maps. ביקורות הקהילה מוצגות ראשונות.
+- **ביקורות Google:** תמונות, דירוג, סיכום וקטעי ביקורות מ-Google Maps. ביקורות הקהילה מוצגות ראשונות. דירוג Google מוצג גם בכל כרטיס ברשימה.
+- **שהייה מאומתת:** חבר קהילה לוחץ "אני במלון עכשיו" כשהוא במלון, והשרת בודק שהוא עד ~300 מ' מהמלון (המיקום עצמו לא נשמר). מנהל יכול גם לאשר שהייה ידנית. ביקורות של שהייה מאומתת מסומנות ✓ ומוצגות ראשונות. לכל ביקורת חודש שהייה, ביקורת אחת לכל משתמש לכל מלון, וכפתור דיווח.
+- **הביקורות שלי:** כל משתמש רואה, עורך ומוחק את הביקורות שלו, ועוקב אחרי הפניות שלו.
+- **תיבת פניות:** דיווח על אי-דיוק, מלון שהצטרף או ירד מהרשימה (מכפתור "פנייה", מכרטיס המלון או מהפוטר).
+- **פאנל ניהול** (למשתמשים עם `role: "admin"`): טיפול בפניות (סטטוס ותשובה), דיווחים על ביקורות, אימות/ביטול שהייה ומחיקת ביקורות.
 
 ## מבנה הפרויקט
 - [`index.html`](./index.html) + [`assets/app.js`](./assets/app.js) — אפליקציית ה-Web הטוענת את [`data/hotels.json`](./data/hotels.json) כמקור האמת.
@@ -24,6 +28,9 @@
 - [`api/verify-member.js`](./api/verify-member.js) — Vercel Serverless Function לאימות קהילתי (Gatekeeper) וכתיבת `verified: true` ב-Firestore באמצעות Firebase Admin SDK.
 - [`api/external-reviews.js`](./api/external-reviews.js) — דירוג, ביקורות ותמונות מ-Google Places API (New) לכל מלון (`?id=`), עם Cache של יממה ב-CDN.
 - [`api/place-photo.js`](./api/place-photo.js) — מפנה לתמונת Google בלי לחשוף את מפתח ה-API.
+- [`api/google-ratings.js`](./api/google-ratings.js) — דירוג Google לכל המלונות, עם Cache של שבוע.
+- [`api/checkin.js`](./api/checkin.js) — אימות שהייה לפי מיקום. [`api/admin-verify-stay.js`](./api/admin-verify-stay.js) — אימות שהייה ידני ע"י מנהל.
+- [`assets/panels.js`](./assets/panels.js) — "הביקורות שלי", תיבת הפניות ופאנל הניהול.
 - [`firebase/`](./firebase/) — חוקי אבטחה ל-Firestore (`firestore.rules`), חוקי Storage (`storage.rules`) ו-`firebase.json`.
 - [`vercel.json`](./vercel.json) — Security Headers והגדרות פריסה ל-Vercel.
 
@@ -44,7 +51,9 @@
    - `COMMUNITY_INVITE_CODE` (קוד ההזמנה הקהילתי שמופץ בקבוצות הסגורות)
    - `GOOGLE_PLACES_API_KEY` (הפעילו "Places API (New)" והגבילו את המפתח ל-API הזה בלבד, ללא הגבלת אתרים)
    - אם מלון מזוהה לא נכון, הוסיפו ב-`data/hotels.json` את `googlePlaceId` שלו.
-3. בצעו **Redeploy** ב-Vercel — האתר יעבור אוטומטית ממצב תצוגה מקומי למצב ענן Firebase מלא.
+3. **הגדרת מנהלים:** ב-Firestore, במסמך `users/{uid}` של המשתמש, הוסיפו שדה `role` מסוג string עם הערך `admin` (ה-uid מופיע ב-Authentication → Users). רק מה-Console אפשר להגדיר מנהל; משתמשים לא יכולים לשנות את השדה הזה בעצמם.
+4. בכל שינוי ב-[`firebase/firestore.rules`](./firebase/firestore.rules) יש לפרוס אותו מחדש (Firestore → Rules → הדבקה → Publish, או `firebase deploy --only firestore:rules`).
+5. בצעו **Redeploy** ב-Vercel — האתר יעבור אוטומטית ממצב תצוגה מקומי למצב ענן Firebase מלא.
 
 ## הרצה ובדיקות מקומיות
 ```bash
