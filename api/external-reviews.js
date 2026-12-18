@@ -110,29 +110,32 @@ function normalizeGooglePlace(place, fallbackUrl) {
   };
 }
 
+/** Finds the hotel's Google place and returns it with the requested fields (or undefined). Throws on HTTP errors. */
+async function lookupGooglePlace({ hotel, key, fetchImpl, fields }) {
+  const headers = { "X-Goog-Api-Key": key, "Content-Type": "application/json" };
+  if (hotel.googlePlaceId) {
+    return getJson(
+      fetchImpl,
+      `${GOOGLE_BASE}/places/${encodeURIComponent(hotel.googlePlaceId)}?languageCode=he&regionCode=IL`,
+      { headers: { ...headers, "X-Goog-FieldMask": fields.join(",") } }
+    );
+  }
+  const body = { textQuery: buildSearchQuery(hotel), languageCode: "he", regionCode: "IL", pageSize: 1 };
+  if (typeof hotel.lat === "number" && typeof hotel.lng === "number") {
+    body.locationBias = { circle: { center: { latitude: hotel.lat, longitude: hotel.lng }, radius: 15000 } };
+  }
+  const data = await getJson(fetchImpl, `${GOOGLE_BASE}/places:searchText`, {
+    method: "POST",
+    headers: { ...headers, "X-Goog-FieldMask": fields.map((f) => `places.${f}`).join(",") },
+    body: JSON.stringify(body),
+  });
+  return (data.places || [])[0];
+}
+
 async function fetchGoogle({ hotel, key, fetchImpl, fallbackUrl }) {
   if (!key) return { status: "link", url: fallbackUrl };
   try {
-    const headers = { "X-Goog-Api-Key": key, "Content-Type": "application/json" };
-    const lookup = async (fields) => {
-      if (hotel.googlePlaceId) {
-        return getJson(
-          fetchImpl,
-          `${GOOGLE_BASE}/places/${encodeURIComponent(hotel.googlePlaceId)}?languageCode=he&regionCode=IL`,
-          { headers: { ...headers, "X-Goog-FieldMask": fields.join(",") } }
-        );
-      }
-      const body = { textQuery: buildSearchQuery(hotel), languageCode: "he", regionCode: "IL", pageSize: 1 };
-      if (typeof hotel.lat === "number" && typeof hotel.lng === "number") {
-        body.locationBias = { circle: { center: { latitude: hotel.lat, longitude: hotel.lng }, radius: 15000 } };
-      }
-      const data = await getJson(fetchImpl, `${GOOGLE_BASE}/places:searchText`, {
-        method: "POST",
-        headers: { ...headers, "X-Goog-FieldMask": fields.map((f) => `places.${f}`).join(",") },
-        body: JSON.stringify(body),
-      });
-      return (data.places || [])[0];
-    };
+    const lookup = (fields) => lookupGooglePlace({ hotel, key, fetchImpl, fields });
     let place;
     try {
       place = await lookup(GOOGLE_FIELDS);
@@ -185,3 +188,5 @@ const defaultHandler = (req, res) => createExternalReviewsHandler()(req, res);
 module.exports = defaultHandler;
 module.exports.createExternalReviewsHandler = createExternalReviewsHandler;
 module.exports.buildSearchQuery = buildSearchQuery;
+module.exports.lookupGooglePlace = lookupGooglePlace;
+module.exports.cleanKey = cleanKey;
