@@ -1195,7 +1195,7 @@ function initDisclaimer() {
   btn.onclick = () => {
     document.documentElement.classList.add('disclaimer-dismissed');
     try {
-      localStorage.setItem('shikum_disclaimer_dismissed_v1', '1');
+      sessionStorage.setItem('shikum_disclaimer_dismissed_v1', '1');
     } catch {
       /* storage disabled: hidden for this visit only */
     }
