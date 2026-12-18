@@ -39,6 +39,30 @@
       flex-shrink: 0;
     }
     .disclaimer-bar strong { color: #78350f; }
+    .disclaimer-bar { display: flex; align-items: center; gap: 10px; justify-content: center; }
+    .disclaimer-text { flex: 1; }
+    .disc-short-only { display: none; }
+    .disclaimer-close {
+      flex-shrink: 0; background: transparent; border: 1px solid var(--warn-border); color: var(--warn-text);
+      width: 28px; height: 28px; border-radius: 8px; font-size: 14px; cursor: pointer; line-height: 1;
+    }
+    .disclaimer-close:hover { background: #fde68a; }
+    .disclaimer-dismissed .disclaimer-bar { display: none; }
+
+    .search-row { display: flex; gap: 8px; }
+    .search-row input { flex: 1; }
+    .filters-toggle {
+      display: none; flex-shrink: 0; align-items: center; gap: 6px;
+      background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 0 12px;
+      font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer;
+    }
+    .filters-toggle[aria-expanded="true"] { border-color: var(--primary); color: var(--primary); }
+    .filters-count {
+      background: var(--primary); color: #fff; border-radius: 999px; font-size: 11px;
+      min-width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; padding: 0 5px;
+    }
+    .filters-count[hidden] { display: none; }
+    .filters-advanced { display: grid; gap: 8px; }
 
     header {
       background: var(--surface);
@@ -147,7 +171,7 @@
       align-items: center;
       flex-wrap: wrap;
     }
-    .checkbox-row label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+    .checkbox-row label { display: flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; }
 
     .hotel-list {
       overflow-y: auto;
@@ -178,6 +202,11 @@
     .hotel-card-main { flex: 1; min-width: 0; }
     .hotel-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
     .hotel-name { font-weight: 700; font-size: 14.5px; margin: 0 0 4px; }
+    .card-rating { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; white-space: nowrap; font-size: 12px; font-weight: 700; }
+    .r-community { color: #b45309; font-size: 13px; }
+    .r-community small { font-weight: 600; color: #92400e; }
+    .r-google { color: #475569; background: #f1f5f9; border-radius: 6px; padding: 1px 6px; font-size: 11.5px; }
+    .r-none { color: var(--muted); font-weight: 500; font-size: 11.5px; }
     .badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
     .badge {
       font-size: 11px;
@@ -489,20 +518,114 @@
     @media (max-width: 860px) {
       body { height: auto; overflow: auto; }
       .layout { grid-template-columns: 1fr; }
-      .map-wrap { height: 420px; order: -1; }
-      .sidebar { max-height: 600px; }
+      .map-wrap { height: 48vh; min-height: 300px; order: -1; }
+      .sidebar { max-height: none; border-left: none; }
+      .hotel-list { overflow: visible; }
       .pros-cons { grid-template-columns: 1fr; }
+
+      /* Compact disclaimer */
+      .disclaimer-bar { padding: 6px 10px; font-size: 12px; text-align: right; }
+      .disc-long { display: none; }
+      .disc-short-only { display: inline; }
+
+      /* Compact header */
+      header { padding: 8px 12px; gap: 6px; flex-wrap: nowrap; }
+      .brand h1 { font-size: 16px; }
+      .brand p, .title-extra { display: none; }
+      .header-actions { gap: 6px; flex-wrap: nowrap; }
+      .stats-pill { font-size: 11.5px; padding: 4px 9px; white-space: nowrap; }
+      .auth-pill, .btn-auth, .btn-verify-sm, .btn-auth-ghost { font-size: 11px; padding: 4px 8px; white-space: nowrap; }
+      .auth-pill.local { display: none; }
+
+      /* Map chips: one scrollable row */
+      .map-entitlement-bar {
+        top: 8px; right: 8px; left: 8px; flex-wrap: nowrap; overflow-x: auto;
+        pointer-events: auto; scrollbar-width: none; padding-bottom: 2px;
+      }
+      .map-entitlement-bar::-webkit-scrollbar { display: none; }
+      .ent-chip { white-space: nowrap; flex-shrink: 0; font-size: 11.5px; padding: 4px 10px; }
+      .leaflet-top.leaflet-left { top: 40px; }
+
+      /* Compact legend */
+      .legend { bottom: 24px; left: 8px; right: auto; padding: 5px 8px; gap: 8px; font-size: 10.5px; }
+
+      /* Filters collapse behind a button */
+      .filters { position: sticky; top: 0; z-index: 600; padding: 8px 10px; }
+      .filters-toggle { display: inline-flex; }
+      .filters-advanced { display: none; }
+      .filters-advanced.open { display: grid; }
+
+      footer { font-size: 11px; padding: 6px 10px; }
+    }
+
+    /* ---- Verified stays, review actions, panels ---- */
+    .review-item.verified { border-inline-start: 3px solid #16a34a; }
+    .review-head { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+    .review-who { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+    .review-text { margin:6px 0; line-height:1.5; white-space:pre-wrap; }
+    .review-foot { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px; color:var(--muted); }
+    .review-actions { display:flex; gap:6px; flex-wrap:wrap; }
+    .stay-badge { background:#dcfce7; color:#166534; border-radius:999px; padding:1px 8px; font-size:11px; font-weight:700; white-space:nowrap; }
+    .btn-report, .btn-admin-stay, .btn-del-rev { background:none; border:1px solid var(--border, #d1d5db); border-radius:6px; padding:2px 8px; font-size:12px; cursor:pointer; color:inherit; font-family:inherit; }
+    .btn-del-rev { color:#b91c1c; border-color:#fecaca; }
+    .btn-admin-stay { color:#166534; border-color:#bbf7d0; }
+    .link-btn { background:none; border:none; padding:0; color:#2563eb; cursor:pointer; font:inherit; font-size:13px; text-decoration:underline; }
+    .checkin-box { display:flex; flex-direction:column; gap:4px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:10px; padding:10px; margin:8px 0; font-size:12px; color:#166534; }
+    .checkin-box.done { font-weight:600; font-size:13px; }
+    .btn-checkin { align-self:flex-start; background:#16a34a; color:#fff; border:none; border-radius:8px; padding:8px 12px; font:inherit; font-weight:700; cursor:pointer; }
+    .btn-checkin:disabled { opacity:.6; cursor:wait; }
+    .field-label { display:flex; flex-direction:column; gap:4px; font-size:13px; font-weight:600; margin:6px 0; }
+    .field-label input, .field-label select, .field-label textarea { font:inherit; font-weight:400; padding:8px; border:1px solid var(--border, #d1d5db); border-radius:8px; }
+    .report-inaccuracy { margin-top:12px; font-size:12px; color:var(--muted); }
+    .footer-link { background:none; border:none; color:inherit; text-decoration:underline; cursor:pointer; font:inherit; padding:0; }
+    .btn-auth.admin { background:#7c3aed; color:#fff; border-color:#7c3aed; }
+    .panel-h { margin:4px 0 8px; font-size:16px; }
+    .panel-sub { font-size:13px; color:var(--muted); margin-bottom:8px; display:block; }
+    .panel-intro { margin:0 0 6px; font-size:14px; }
+    .panel-list { display:flex; flex-direction:column; gap:10px; margin-bottom:16px; }
+    .panel-empty { padding:16px; text-align:center; color:var(--muted); font-size:14px; }
+    .panel-tabs { display:flex; gap:6px; margin-bottom:12px; border-bottom:1px solid var(--border, #e5e7eb); }
+    .panel-tab { background:none; border:none; border-bottom:3px solid transparent; padding:8px 12px; font:inherit; font-weight:600; cursor:pointer; color:var(--muted); }
+    .panel-tab.active { color:inherit; border-bottom-color:#2563eb; }
+    .mine-item { display:flex; flex-direction:column; gap:4px; }
+    .mine-item .btn-edit-rev { align-self:flex-start; }
+    .fb-item, .report-group { border:1px solid var(--border, #e5e7eb); border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:4px; font-size:13px; }
+    .fb-head { display:flex; justify-content:space-between; gap:8px; }
+    .fb-status { border-radius:999px; padding:1px 8px; font-size:11px; font-weight:700; background:#e5e7eb; }
+    .fb-status.new { background:#dbeafe; color:#1e40af; }
+    .fb-status.in_progress { background:#fef3c7; color:#92400e; }
+    .fb-status.done { background:#dcfce7; color:#166534; }
+    .fb-msg { white-space:pre-wrap; line-height:1.5; }
+    .fb-note { background:#f3f4f6; border-radius:8px; padding:6px 8px; }
+    .fb-date, .report-reason { font-size:12px; color:var(--muted); }
+    .fb-admin { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:4px; }
+    .fb-admin select, .fb-admin input { font:inherit; font-size:13px; padding:4px 6px; border:1px solid var(--border, #d1d5db); border-radius:6px; }
+    .fb-note-in { flex:1; min-width:140px; }
+    .row-btns { display:flex; gap:8px; }
+    .acct-inline { display:contents; }
+    .acct-menu { display:none; position:relative; }
+    .acct-menu summary { list-style:none; cursor:pointer; }
+    .acct-menu summary::-webkit-details-marker { display:none; }
+    .acct-items { position:absolute; inset-inline-end:0; top:calc(100% + 6px); z-index:1200; background:#fff; border:1px solid var(--border, #e5e7eb); border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,.15); padding:6px; display:flex; flex-direction:column; gap:4px; min-width:160px; }
+    .acct-items button { text-align:start; width:100%; }
+    @media (max-width: 860px) {
+      .acct-inline, .auth-bar .user-name, .auth-bar .auth-pill.verified { display:none; }
+      .acct-menu { display:block; }
     }
   </style>
+  <script>
+    try { if (sessionStorage.getItem('shikum_disclaimer_dismissed_v1') === '1') document.documentElement.classList.add('disclaimer-dismissed'); } catch (e) {}
+  </script>
 </head>
 <body>
-  <div class="disclaimer-bar">
-    <strong>הבהרה חשובה — מיזם קהילתי עצמאי:</strong> אתר זה פותח על ידי הקהילה ולמען הקהילה, ואינו קשור, אינו מופעל ואינו ממומן על ידי משרד הביטחון או אגף השיקום. המידע והביקורות מבוססים על נתונים פומביים וחוות דעת גולשים בלבד.
+  <div class="disclaimer-bar" id="disclaimerBar" role="note">
+    <span class="disclaimer-text"><strong>הבהרה חשובה — מיזם קהילתי עצמאי:</strong> <span class="disc-long">אתר זה פותח על ידי הקהילה ולמען הקהילה, ו</span><span class="disc-short-only">האתר </span>אינו קשור, אינו מופעל ואינו ממומן על ידי משרד הביטחון או אגף השיקום.<span class="disc-long"> המידע והביקורות מבוססים על נתונים פומביים וחוות דעת גולשים בלבד.</span></span>
+    <button type="button" class="disclaimer-close" id="disclaimerClose" aria-label="סגירת ההבהרה">✕</button>
   </div>
 
   <header>
     <div class="brand">
-      <h1>מפת מלונות הבראה — קהילת הזכאים</h1>
+      <h1>מפת מלונות הבראה<span class="title-extra"> — קהילת הזכאים</span></h1>
       <p id="brandSubtitle">103 מלונות מאושרים • סינון זכאויות • ביקורות עם תמונות וכוכבים</p>
     </div>
     <div class="header-actions">
@@ -514,7 +637,11 @@
   <div class="layout">
     <aside class="sidebar">
       <div class="filters">
-        <input type="text" id="searchInput" placeholder="חיפוש לפי שם מלון, עיר, רשת או זכאות..." />
+        <div class="search-row">
+          <input type="text" id="searchInput" placeholder="חיפוש מלון, עיר או זכאות..." />
+          <button type="button" class="filters-toggle" id="filtersToggle" aria-expanded="false" aria-controls="filtersAdvanced">סינון<span class="filters-count" id="filtersCount" hidden></span></button>
+        </div>
+        <div class="filters-advanced" id="filtersAdvanced">
         <div class="filter-row">
           <select id="regionSelect">
             <option value="">כל האזורים</option>
@@ -548,6 +675,7 @@
           <label><input type="checkbox" id="glattOnly" /> כשרות גלאט בלבד</label>
           <label><input type="checkbox" id="newOnly" /> חדש להזמנות בלבד</label>
         </div>
+        </div>
       </div>
       <div class="hotel-list" id="hotelList"></div>
     </aside>
@@ -566,7 +694,19 @@
 
   <footer>
     מיזם קהילתי עצמאי • אינו קשור למשרד הביטחון או לאגף השיקום • יש לוודא זכאות ותנאים עדכניים מול אגף השיקום וחברות התיירות המורשות
+    • <button type="button" class="footer-link" id="footerFeedbackBtn">מצאתם אי-דיוק? כתבו לנו</button>
   </footer>
+
+  <!-- Panels: my reviews / admin / feedback -->
+  <div class="modal-backdrop" id="panelModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="pTitle"></h2>
+        <button class="close-btn" id="closePanel" aria-label="סגור">✕</button>
+      </div>
+      <div class="modal-body" id="pBody"></div>
+    </div>
+  </div>
 
   <!-- Hotel Detail Modal -->
   <div class="modal-backdrop" id="hotelModal">

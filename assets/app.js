@@ -10,12 +10,16 @@
  *    - Works immediately out of the box using browser localStorage so the site never breaks
  */
 
+import { createPanels } from './panels.js';
+
 const STORAGE_KEY = 'shikum_community_reviews_v1';
 const FIREBASE_CDN_VERSION = '10.14.1';
 
 let HOTELS = [];
 let reviewsByHotel = {};
 let activeModalHotel = null;
+let googleRatings = {}; // hotelId -> { rating, count } from /api/google-ratings
+let stays = {}; // `${userId}_${hotelId}` -> { method } from Firestore `stays`
 
 // Firebase runtime state
 const cloud = {
@@ -25,6 +29,7 @@ const cloud = {
   storage: null,
   user: null,
   verified: false,
+  isAdmin: false,
   gatekeeper: {
     inviteHint: 'ניתן לקבל קוד כניסה בקבוצות הזכאים הסגורות (וואטסאפ / טלגרם)',
     screeningQuestion: 'ציינו שם של אחת משתי חברות התיירות המורשות להזמנת ימי הבראה',
@@ -77,6 +82,200 @@ function getAvgRating(hotelId) {
   if (!revs.length) return null;
   const sum = revs.reduce((acc, r) => acc + Number(r.rating || 0), 0);
   return { avg: (sum / revs.length).toFixed(1), count: revs.length };
+}
+
+// Panels: "My reviews", admin panel, feedback inbox (see assets/panels.js)
+const panels = createPanels({
+  cloud,
+  getHotels: () => HOTELS,
+  getAllReviews: () => Object.values(reviewsByHotel).flat(),
+  reviewItemHtml: (...a) => reviewItemHtml(...a),
+  wireReviewActions: (...a) => wireReviewActions(...a),
+  escapeHtml: (...a) => escapeHtml(...a),
+  openHotelModal: (h) => openHotelModal(h),
+  currentMonth: () => currentMonth(),
+  stayFor: (...a) => stayFor(...a),
+  signIn: () => signInWithGoogle(),
+});
+
+function stayFor(userId, hotelId) {
+  return userId ? stays[`${userId}_${hotelId}`] || null : null;
+}
+
+function currentMonth() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function formatStayMonth(ym) {
+  const m = /^(\d{4})-(\d{2})$/.exec(ym || '');
+  return m ? `${m[2]}/${m[1]}` : '';
+}
+
+/** POST to one of our /api endpoints with the signed-in user's Firebase ID token. */
+async function apiPost(path, body) {
+  const token = await cloud.user.getIdToken();
+  const res = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(body),
+  });
+  let data = {};
+  try {
+    data = await res.json();
+  } catch {
+    /* empty body */
+  }
+  return { ok: res.ok, status: res.status, data };
+}
+
+function verifiedBadgeHtml(stay) {
+  if (!stay) return '';
+  const how = stay.method === 'admin' ? 'אומת ע"י מנהל' : 'אומת במיקום המלון';
+  return `<span class="stay-badge" title="${how}">✓ שהייה מאומתת</span>`;
+}
+
+function reviewItemHtml(r, { showHotel = false } = {}) {
+  const stay = stayFor(r.userId, r.hotelId);
+  const isOwn = cloud.enabled && cloud.user && r.userId === cloud.user.uid;
+  const canReport = cloud.enabled && cloud.user && !isOwn && r.id;
+  const hotel = showHotel ? HOTELS.find((x) => Number(x.id) === Number(r.hotelId)) : null;
+  const rating = Number(r.rating || 5);
+  return `
+    <div class="review-item${stay ? ' verified' : ''}" data-rev-id="${escapeHtml(r.id || '')}">
+      ${hotel ? `<button type="button" class="link-btn rev-hotel" data-hotel-id="${hotel.id}">${escapeHtml(hotel.name)}</button>` : ''}
+      <div class="review-head">
+        <div class="review-who">
+          <strong>${escapeHtml(r.author || 'חבר קהילה')}</strong>
+          ${verifiedBadgeHtml(stay)}
+        </div>
+        <span class="stars">${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}</span>
+      </div>
+      <div class="review-text">${escapeHtml(r.text)}</div>
+      ${
+        r.photos && r.photos.length
+          ? `<div class="review-photos">${r.photos
+              .map((src) => `<img src="${escapeHtml(safeUrl(src) || src)}" alt="" onclick="window.open(this.src)" />`)
+              .join('')}</div>`
+          : ''
+      }
+      <div class="review-foot">
+        <span>${r.stayMonth ? `שהייה: ${escapeHtml(formatStayMonth(r.stayMonth))} • ` : ''}${escapeHtml(r.date || '')}</span>
+        <span class="review-actions">
+          ${isOwn && r.id ? `<button type="button" class="btn-del-rev" data-rev-id="${escapeHtml(r.id)}">מחק</button>` : ''}
+          ${canReport ? `<button type="button" class="btn-report" data-rev-id="${escapeHtml(r.id)}" data-hotel-id="${Number(r.hotelId)}">דיווח</button>` : ''}
+          ${
+            cloud.isAdmin && r.id && r.userId && !isOwn
+              ? `<button type="button" class="btn-admin-stay" data-user-id="${escapeHtml(r.userId)}" data-hotel-id="${Number(r.hotelId)}" data-revoke="${stay ? '1' : ''}">${stay ? 'בטל אימות' : 'אמת שהייה'}</button>
+                 <button type="button" class="btn-del-rev admin" data-rev-id="${escapeHtml(r.id)}">מחק (מנהל)</button>`
+              : ''
+          }
+        </span>
+      </div>
+    </div>
+  `;
+}
+
+/** Wires delete / report / admin buttons inside a container of review items. */
+function wireReviewActions(container) {
+  container.querySelectorAll('.btn-del-rev').forEach((btn) => {
+    btn.onclick = async () => {
+      const admin = btn.classList.contains('admin');
+      if (!confirm(admin ? 'למחוק את הביקורת לצמיתות (פעולת מנהל)?' : 'למחוק את הביקורת שלך?')) return;
+      try {
+        await cloud.sdk.deleteDoc(cloud.sdk.doc(cloud.db, 'reviews', btn.dataset.revId));
+      } catch (err) {
+        alert(`לא ניתן למחוק את הביקורת: ${err?.message || err}`);
+      }
+    };
+  });
+  container.querySelectorAll('.btn-report').forEach((btn) => {
+    btn.onclick = async () => {
+      const reason = prompt('מה חשוד בביקורת הזו? (אופציונלי)');
+      if (reason === null) return;
+      try {
+        await cloud.sdk.setDoc(cloud.sdk.doc(cloud.db, 'reports', `${btn.dataset.revId}_${cloud.user.uid}`), {
+          reviewId: btn.dataset.revId,
+          hotelId: Number(btn.dataset.hotelId),
+          reporterId: cloud.user.uid,
+          reason: reason.slice(0, 500),
+          createdAt: cloud.sdk.serverTimestamp(),
+        });
+        btn.textContent = 'דווח ✓';
+        btn.disabled = true;
+      } catch (err) {
+        alert(`הדיווח לא נשלח: ${err?.message || err}`);
+      }
+    };
+  });
+  container.querySelectorAll('.btn-admin-stay').forEach((btn) => {
+    btn.onclick = async () => {
+      btn.disabled = true;
+      const { ok, data } = await apiPost('/api/admin-verify-stay', {
+        userId: btn.dataset.userId,
+        hotelId: Number(btn.dataset.hotelId),
+        revoke: Boolean(btn.dataset.revoke),
+      });
+      if (!ok) {
+        alert(data.error || 'הפעולה נכשלה');
+        btn.disabled = false;
+      }
+    };
+  });
+  container.querySelectorAll('.rev-hotel').forEach((btn) => {
+    btn.onclick = () => {
+      const h = HOTELS.find((x) => String(x.id) === btn.dataset.hotelId);
+      if (h) {
+        panels.beforeOpenHotel();
+        openHotelModal(h);
+      }
+    };
+  });
+}
+
+function checkinBlockHtml(h) {
+  if (!cloud.enabled || !cloud.user || !cloud.verified) return '';
+  if (stayFor(cloud.user.uid, h.id)) {
+    return `<div class="checkin-box done">✓ השהייה שלך במלון זה מאומתת. הביקורות שלך עליו יסומנו כמאומתות.</div>`;
+  }
+  return `
+    <div class="checkin-box">
+      <button type="button" class="btn-checkin" id="checkinBtn">📍 אני במלון עכשיו – אימות שהייה</button>
+      <span>האימות נעשה לפי המיקום שלך ברגע הלחיצה. המיקום עצמו לא נשמר.</span>
+    </div>`;
+}
+
+async function handleCheckin(h, btn) {
+  if (!navigator.geolocation) {
+    alert('הדפדפן לא תומך באיתור מיקום.');
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = 'מאתר מיקום...';
+  navigator.geolocation.getCurrentPosition(
+    async (pos) => {
+      try {
+        const { ok, data } = await apiPost('/api/checkin', {
+          hotelId: Number(h.id),
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          accuracy: pos.coords.accuracy,
+        });
+        alert(ok ? data.message || 'השהייה אומתה!' : data.error || 'האימות נכשל.');
+      } catch (err) {
+        alert(`האימות נכשל: ${err?.message || err}`);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '📍 אני במלון עכשיו – אימות שהייה';
+      }
+    },
+    (err) => {
+      btn.disabled = false;
+      btn.textContent = '📍 אני במלון עכשיו – אימות שהייה';
+      alert(err.code === 1 ? 'יש לאשר גישה למיקום כדי לאמת שהייה.' : 'לא הצלחנו לאתר מיקום. נסו שוב בחוץ או ליד חלון.');
+    },
+    { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }
+  );
 }
 
 function boardColor(board) {
@@ -163,6 +362,7 @@ function render() {
   const isNew = document.getElementById('newOnly').checked;
 
   syncEntitlementChipState(ent);
+  updateFiltersCount();
 
   const filtered = HOTELS.filter((h) => {
     if (
@@ -214,7 +414,6 @@ function render() {
   listEl.innerHTML = '';
   filtered.forEach((h) => {
     const rating = getAvgRating(h.id);
-    const extRating = rating ? null : getExtRating(h.id);
     const card = document.createElement('div');
     card.className = 'hotel-card';
     card.dataset.hotelId = String(h.id);
@@ -229,17 +428,7 @@ function render() {
         <div class="hotel-card-main">
           <div class="hotel-card-top">
             <div class="hotel-name">${escapeHtml(h.name)}</div>
-            <div class="card-rating" style="font-size:12px;color:#b45309;font-weight:700;white-space:nowrap;">
-              ${
-                rating
-                  ? `★ ${rating.avg} (${rating.count})`
-                  : extRating
-                    ? `<span title="דירוג Google">🌐 ${Number(extRating.rating).toFixed(1)}</span>`
-                    : h.onlineRating
-                      ? `🌐 ${escapeHtml(h.onlineRating)}`
-                      : 'ללא ביקורות'
-              }
-            </div>
+            <div class="card-rating">${cardRatingHtml(h.id)}</div>
           </div>
           <div style="font-size:12px;color:var(--muted);">${escapeHtml(h.primaryRegion)} • ${escapeHtml(h.agency)}</div>
           <div class="badges">
@@ -300,7 +489,9 @@ function renderAuthBar() {
   if (!cloud.user) {
     bar.innerHTML = `
       <button type="button" class="btn-auth" id="googleSignInBtn">התחברות עם Google</button>
+      <button type="button" class="btn-auth-ghost" id="feedbackBtn">✉️ פנייה</button>
     `;
+    document.getElementById('feedbackBtn').onclick = () => panels.openFeedback();
     document.getElementById('googleSignInBtn').onclick = signInWithGoogle;
     return;
   }
@@ -310,18 +501,36 @@ function renderAuthBar() {
     ? `<span class="auth-pill verified">חבר קהילה מאומת ✓</span>`
     : `<button type="button" class="btn-verify-sm" id="openVerifyBtn">אימות קהילתי לכתיבת ביקורות</button>`;
 
+  const actions = `
+    <button type="button" class="btn-auth-ghost" data-act="mine">הביקורות שלי</button>
+    <button type="button" class="btn-auth-ghost" data-act="feedback">✉️ פנייה</button>
+    ${cloud.isAdmin ? '<button type="button" class="btn-auth admin" data-act="admin">⚙️ ניהול</button>' : ''}
+    <button type="button" class="btn-auth-ghost" data-act="signout">יציאה</button>`;
   bar.innerHTML = `
     <span class="user-name">${displayName}</span>
     ${verifiedBadge}
-    <button type="button" class="btn-auth-ghost" id="signOutBtn">יציאה</button>
+    <span class="acct-inline">${actions}</span>
+    <details class="acct-menu">
+      <summary class="btn-auth-ghost">☰ החשבון שלי</summary>
+      <div class="acct-items">${actions}</div>
+    </details>
   `;
+  const acts = {
+    mine: () => panels.openMine(),
+    feedback: () => panels.openFeedback(),
+    admin: () => panels.openAdmin(),
+    signout: () => cloud.sdk.signOut(cloud.auth),
+  };
+  bar.querySelectorAll('[data-act]').forEach((b) => {
+    b.onclick = () => {
+      bar.querySelector('.acct-menu')?.removeAttribute('open');
+      acts[b.dataset.act]();
+    };
+  });
 
   if (!cloud.verified) {
     document.getElementById('openVerifyBtn').onclick = openVerifyModal;
   }
-  document.getElementById('signOutBtn').onclick = async () => {
-    await cloud.sdk.signOut(cloud.auth);
-  };
 }
 
 async function signInWithGoogle() {
@@ -421,6 +630,11 @@ function buildReviewSectionHtml(h) {
     `;
   }
 
+  const ownExisting = cloud.enabled && cloud.user && getHotelReviews(h.id).some((r) => r.userId === cloud.user.uid);
+  if (ownExisting) {
+    return `<div class="review-gate-box"><p>כבר כתבת ביקורת על המלון הזה. אפשר לערוך אותה ב"הביקורות שלי".</p></div>`;
+  }
+
   const defaultAuthor = cloud.user?.displayName || '';
   return `
     <details class="write-review">
@@ -436,6 +650,7 @@ function buildReviewSectionHtml(h) {
         ${[1, 2, 3, 4, 5].map((n) => `<span data-v="${n}" class="active">★</span>`).join('')}
       </div>
       <input type="text" id="revAuthor" placeholder="שם / כינוי (אופציונלי)" value="${escapeHtml(defaultAuthor)}" />
+      <label class="field-label">מתי שהית במלון? <input type="month" id="revStayMonth" min="2015-01" max="${currentMonth()}" required /></label>
       <textarea id="revText" rows="3" placeholder="איך היו החדרים, האוכל, הספא, הנגישות והשירות?"></textarea>
       <input type="file" id="revPhotos" accept="image/*" multiple />
       <div style="font-size:11.5px;color:var(--muted);">עד 4 תמונות (נדחסות אוטומטית לפני העלאה • נא לא להעלות מסמכים אישיים או ת"ז).</div>
@@ -448,38 +663,11 @@ function buildReviewSectionHtml(h) {
 // ---------------------------------------------------------------------------
 // Google Maps reviews and photos via /api/external-reviews
 // ---------------------------------------------------------------------------
-const EXT_RATINGS_KEY = 'shikum_ext_ratings_v1';
 const externalCache = new Map();
 
 const EXT_SOURCES = [
   { key: 'google', label: 'Google Maps', icon: 'G', color: '#1a73e8' },
 ];
-
-function loadExtRatings() {
-  try {
-    return JSON.parse(localStorage.getItem(EXT_RATINGS_KEY) || '{}');
-  } catch {
-    return {};
-  }
-}
-
-function saveExtRating(hotelId, data) {
-  const best = ['google']
-    .map((k) => ({ source: k, ...data[k] }))
-    .find((x) => x.status === 'ok' && typeof x.rating === 'number');
-  if (!best) return;
-  const all = loadExtRatings();
-  all[hotelId] = { rating: best.rating, count: best.count || 0, source: best.source };
-  try {
-    localStorage.setItem(EXT_RATINGS_KEY, JSON.stringify(all));
-  } catch {
-    /* storage full or disabled */
-  }
-}
-
-function getExtRating(hotelId) {
-  return loadExtRatings()[hotelId] || null;
-}
 
 function starsHtml(rating, max = 5) {
   const r = Math.round(Number(rating) || 0);
@@ -539,11 +727,34 @@ function extCardHtml(src, d) {
   return `<div class="ext-card">${head}${ratingRow}${ranking}${summary}${reviews}${link}</div>`;
 }
 
+function cardRatingHtml(hotelId) {
+  const community = getAvgRating(hotelId);
+  const g = googleRatings[hotelId];
+  const parts = [];
+  if (community) {
+    parts.push(`<span class="r-community" title="דירוג קהילה">★ ${community.avg} <small>(${community.count})</small></span>`);
+  }
+  if (g && typeof g.rating === 'number') {
+    parts.push(`<span class="r-google" title="דירוג Google (${Number(g.count || 0).toLocaleString('he-IL')} ביקורות)">G ${g.rating.toFixed(1)}</span>`);
+  }
+  return parts.length ? parts.join('') : '<span class="r-none">ללא ביקורות</span>';
+}
+
 function refreshCardRating(hotelId) {
-  if (getAvgRating(hotelId)) return;
-  const ext = getExtRating(hotelId);
   const el = document.querySelector(`.hotel-card[data-hotel-id="${hotelId}"] .card-rating`);
-  if (el && ext) el.textContent = `🌐 ${Number(ext.rating).toFixed(1)}`;
+  if (el) el.innerHTML = cardRatingHtml(hotelId);
+}
+
+async function loadGoogleRatings() {
+  try {
+    const res = await fetch('/api/google-ratings');
+    if (!res.ok) return;
+    const data = await res.json();
+    googleRatings = { ...(data.ratings || {}), ...googleRatings };
+    render();
+  } catch {
+    /* static preview without /api */
+  }
 }
 
 function renderExternalHero(h, google) {
@@ -601,8 +812,10 @@ async function loadExternalReviews(h) {
     };
   } else {
     externalCache.set(h.id, data);
-    saveExtRating(h.id, data);
-    refreshCardRating(h.id);
+    if (data.google && data.google.status === 'ok' && typeof data.google.rating === 'number') {
+      googleRatings[h.id] = { rating: data.google.rating, count: data.google.count || 0 };
+      refreshCardRating(h.id);
+    }
   }
   renderExternal(h, data);
 }
@@ -681,33 +894,13 @@ function openHotelModal(h) {
         <h3>ביקורות קהילה</h3>
         ${communityRating ? `<span class="rating-chip community">★ ${communityRating.avg} · ${communityRating.count} ביקורות</span>` : ''}
       </div>
+      ${checkinBlockHtml(h)}
       <div id="reviewsList" style="display:grid;gap:10px;">
         ${
           revs.length
-            ? revs
-                .map((r) => {
-                  const isOwn = cloud.enabled && cloud.user && r.userId === cloud.user.uid && r.id;
-                  return `
-                    <div class="review-item">
-                      <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:4px;gap:8px;">
-                        <strong>${escapeHtml(r.author || 'חבר קהילה')}</strong>
-                        <div style="display:flex;align-items:center;gap:8px;">
-                          <span style="color:#f59e0b;">${'★'.repeat(Number(r.rating || 5))}${'☆'.repeat(5 - Number(r.rating || 5))}</span>
-                          ${isOwn ? `<button type="button" class="btn-del-rev" data-rev-id="${escapeHtml(r.id)}" title="מחק ביקורת">מחק</button>` : ''}
-                        </div>
-                      </div>
-                      <div style="font-size:13.5px;line-height:1.5;white-space:pre-wrap;">${escapeHtml(r.text)}</div>
-                      ${
-                        r.photos && r.photos.length
-                          ? `<div class="review-photos">${r.photos
-                              .map((src) => `<img src="${escapeHtml(src)}" onclick="window.open(this.src)" />`)
-                              .join('')}</div>`
-                          : ''
-                      }
-                      <div style="font-size:11px;color:var(--muted);margin-top:6px;">${escapeHtml(r.date || '')}</div>
-                    </div>
-                  `;
-                })
+            ? [...revs]
+                .sort((x, y) => Number(Boolean(stayFor(y.userId, y.hotelId))) - Number(Boolean(stayFor(x.userId, x.hotelId))))
+                .map((r) => reviewItemHtml({ ...r, hotelId: r.hotelId ?? h.id }))
                 .join('')
             : '<div style="font-size:13px;color:var(--muted);">עדיין אין ביקורות קהילה למלון זה. היו הראשונים לשתף!</div>'
         }
@@ -747,6 +940,8 @@ function openHotelModal(h) {
       </div>
     </div>
 
+    <button type="button" class="link-btn report-inaccuracy" id="reportInaccuracyBtn">✉️ מצאתם מידע שגוי על המלון? כתבו לנו</button>
+
   `;
 
   // Wire auth/verify buttons inside modal if present
@@ -756,17 +951,11 @@ function openHotelModal(h) {
   const modalVerifyBtn = body.querySelector('#modalVerifyBtn');
   if (modalVerifyBtn) modalVerifyBtn.onclick = openVerifyModal;
 
-  // Wire own-review delete buttons
-  body.querySelectorAll('.btn-del-rev').forEach((btn) => {
-    btn.onclick = async () => {
-      if (!confirm('למחוק את הביקורת שלך?')) return;
-      try {
-        await cloud.sdk.deleteDoc(cloud.sdk.doc(cloud.db, 'reviews', btn.dataset.revId));
-      } catch (err) {
-        alert(`לא ניתן למחוק את הביקורת: ${err?.message || err}`);
-      }
-    };
-  });
+  wireReviewActions(body);
+  const checkinBtn = body.querySelector('#checkinBtn');
+  if (checkinBtn) checkinBtn.onclick = () => handleCheckin(h, checkinBtn);
+  const reportInfoBtn = body.querySelector('#reportInaccuracyBtn');
+  if (reportInfoBtn) reportInfoBtn.onclick = () => panels.openFeedback(h.id);
 
   // Wire review form if unlocked
   const starEls = body.querySelectorAll('#starsInput span');
@@ -791,6 +980,11 @@ function openHotelModal(h) {
         alert('אורך הביקורת המקסימלי הוא 2000 תווים');
         return;
       }
+      const stayMonth = body.querySelector('#revStayMonth').value;
+      if (!/^20\d{2}-(0[1-9]|1[0-2])$/.test(stayMonth) || stayMonth > currentMonth()) {
+        alert('נא לבחור את החודש שבו שהית במלון');
+        return;
+      }
       const author = body.querySelector('#revAuthor').value.trim() || 'חבר קהילה';
       const files = Array.from(body.querySelector('#revPhotos').files).slice(0, 4);
 
@@ -812,12 +1006,13 @@ function openHotelModal(h) {
             uploadedUrls.push(downloadUrl);
           }
 
-          await cloud.sdk.addDoc(cloud.sdk.collection(cloud.db, 'reviews'), {
+          await cloud.sdk.setDoc(cloud.sdk.doc(cloud.db, 'reviews', `${cloud.user.uid}_${Number(h.id)}`), {
             hotelId: Number(h.id),
             userId: cloud.user.uid,
             author,
             rating: Number(selectedRating),
             text,
+            stayMonth,
             photos: uploadedUrls,
             date: new Date().toLocaleDateString('he-IL'),
             createdAt: cloud.sdk.serverTimestamp(),
@@ -834,6 +1029,7 @@ function openHotelModal(h) {
             author,
             rating: selectedRating,
             text,
+            stayMonth,
             photos,
             date: new Date().toLocaleDateString('he-IL'),
           });
@@ -921,6 +1117,7 @@ async function initFirebaseIfConfigured() {
         });
         reviewsByHotel = grouped;
         render();
+        panels.refresh();
         if (activeModalHotel && document.getElementById('hotelModal').classList.contains('open')) {
           openHotelModal(activeModalHotel);
         }
@@ -930,10 +1127,28 @@ async function initFirebaseIfConfigured() {
       }
     );
 
+    // Verified stays (written only by the server)
+    fsMod.onSnapshot(
+      fsMod.collection(cloud.db, 'stays'),
+      (snap) => {
+        const next = {};
+        snap.forEach((d) => {
+          next[d.id] = d.data();
+        });
+        stays = next;
+        if (activeModalHotel && document.getElementById('hotelModal').classList.contains('open')) {
+          openHotelModal(activeModalHotel);
+        }
+        panels.refresh();
+      },
+      (err) => console.warn('Firestore stays listener error:', err)
+    );
+
     // Watch Auth + verified member status in users/{uid}
     authMod.onAuthStateChanged(cloud.auth, (user) => {
       cloud.user = user;
       cloud.verified = false;
+      cloud.isAdmin = false;
       if (cloud.unsubscribeUser) {
         cloud.unsubscribeUser();
         cloud.unsubscribeUser = null;
@@ -945,7 +1160,9 @@ async function initFirebaseIfConfigured() {
           userRef,
           (docSnap) => {
             cloud.verified = Boolean(docSnap.exists() && docSnap.data()?.verified === true);
+            cloud.isAdmin = Boolean(docSnap.exists() && docSnap.data()?.role === 'admin');
             renderAuthBar();
+            panels.refresh();
             if (activeModalHotel && document.getElementById('hotelModal').classList.contains('open')) {
               openHotelModal(activeModalHotel);
             }
@@ -972,6 +1189,40 @@ async function initFirebaseIfConfigured() {
   }
 }
 
+function initDisclaimer() {
+  const btn = document.getElementById('disclaimerClose');
+  if (!btn) return;
+  btn.onclick = () => {
+    document.documentElement.classList.add('disclaimer-dismissed');
+    try {
+      sessionStorage.setItem('shikum_disclaimer_dismissed_v1', '1');
+    } catch {
+      /* storage disabled: hidden for this visit only */
+    }
+  };
+}
+
+function updateFiltersCount() {
+  const active = ['regionSelect', 'boardSelect', 'agencySelect', 'entitlementSelect'].filter(
+    (id) => document.getElementById(id).value
+  ).length + ['glattOnly', 'newOnly'].filter((id) => document.getElementById(id).checked).length;
+  const el = document.getElementById('filtersCount');
+  if (!el) return;
+  el.textContent = String(active);
+  el.hidden = active === 0;
+}
+
+function initFiltersToggle() {
+  const btn = document.getElementById('filtersToggle');
+  const panel = document.getElementById('filtersAdvanced');
+  if (!btn || !panel) return;
+  btn.onclick = () => {
+    const open = !panel.classList.contains('open');
+    panel.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', String(open));
+  };
+}
+
 async function bootstrap() {
   // Wire modal close handlers
   document.getElementById('closeModal').onclick = () => {
@@ -994,6 +1245,10 @@ async function bootstrap() {
   };
   document.getElementById('verifyForm').addEventListener('submit', handleVerifySubmit);
 
+  initDisclaimer();
+  initFiltersToggle();
+  panels.init();
+
   ['searchInput', 'regionSelect', 'boardSelect', 'agencySelect', 'entitlementSelect', 'glattOnly', 'newOnly'].forEach(
     (id) => document.getElementById(id).addEventListener('input', render)
   );
@@ -1004,6 +1259,7 @@ async function bootstrap() {
   populateEntitlementFilters();
   reviewsByHotel = loadLocalReviews();
   render();
+  loadGoogleRatings();
 
   await initFirebaseIfConfigured();
 }
