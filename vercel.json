@@ -3,7 +3,7 @@
   "cleanUrls": true,
   "headers": [
     {
-      "source": "/api/(.*)",
+      "source": "/api/(public-config|verify-member)",
       "headers": [
         {
           "key": "Cache-Control",

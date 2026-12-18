@@ -214,8 +214,10 @@ function render() {
   listEl.innerHTML = '';
   filtered.forEach((h) => {
     const rating = getAvgRating(h.id);
+    const extRating = rating ? null : getExtRating(h.id);
     const card = document.createElement('div');
     card.className = 'hotel-card';
+    card.dataset.hotelId = String(h.id);
 
     const thumbHtml = h.photoUrl
       ? `<img class="hotel-thumb" src="${escapeHtml(safeUrl(h.photoUrl))}" alt="${escapeHtml(h.name)}" loading="lazy" />`
@@ -227,8 +229,16 @@ function render() {
         <div class="hotel-card-main">
           <div class="hotel-card-top">
             <div class="hotel-name">${escapeHtml(h.name)}</div>
-            <div style="font-size:12px;color:#b45309;font-weight:700;white-space:nowrap;">
-              ${rating ? `★ ${rating.avg} (${rating.count})` : h.onlineRating ? `🌐 ${escapeHtml(h.onlineRating)}` : 'ללא ביקורות'}
+            <div class="card-rating" style="font-size:12px;color:#b45309;font-weight:700;white-space:nowrap;">
+              ${
+                rating
+                  ? `★ ${rating.avg} (${rating.count})`
+                  : extRating
+                    ? `<span title="דירוג Google">🌐 ${Number(extRating.rating).toFixed(1)}</span>`
+                    : h.onlineRating
+                      ? `🌐 ${escapeHtml(h.onlineRating)}`
+                      : 'ללא ביקורות'
+              }
             </div>
           </div>
           <div style="font-size:12px;color:var(--muted);">${escapeHtml(h.primaryRegion)} • ${escapeHtml(h.agency)}</div>
@@ -413,6 +423,8 @@ function buildReviewSectionHtml(h) {
 
   const defaultAuthor = cloud.user?.displayName || '';
   return `
+    <details class="write-review">
+    <summary>✍️ כתבו ביקורת על המלון</summary>
     <div class="review-form">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
         <h4 style="margin:0;">הוספת ביקורת קהילתית</h4>
@@ -429,7 +441,170 @@ function buildReviewSectionHtml(h) {
       <div style="font-size:11.5px;color:var(--muted);">עד 4 תמונות (נדחסות אוטומטית לפני העלאה • נא לא להעלות מסמכים אישיים או ת"ז).</div>
       <button type="button" class="btn-primary" id="submitRevBtn">פרסם ביקורת</button>
     </div>
+    </details>
   `;
+}
+
+// ---------------------------------------------------------------------------
+// Google Maps reviews and photos via /api/external-reviews
+// ---------------------------------------------------------------------------
+const EXT_RATINGS_KEY = 'shikum_ext_ratings_v1';
+const externalCache = new Map();
+
+const EXT_SOURCES = [
+  { key: 'google', label: 'Google Maps', icon: 'G', color: '#1a73e8' },
+];
+
+function loadExtRatings() {
+  try {
+    return JSON.parse(localStorage.getItem(EXT_RATINGS_KEY) || '{}');
+  } catch {
+    return {};
+  }
+}
+
+function saveExtRating(hotelId, data) {
+  const best = ['google']
+    .map((k) => ({ source: k, ...data[k] }))
+    .find((x) => x.status === 'ok' && typeof x.rating === 'number');
+  if (!best) return;
+  const all = loadExtRatings();
+  all[hotelId] = { rating: best.rating, count: best.count || 0, source: best.source };
+  try {
+    localStorage.setItem(EXT_RATINGS_KEY, JSON.stringify(all));
+  } catch {
+    /* storage full or disabled */
+  }
+}
+
+function getExtRating(hotelId) {
+  return loadExtRatings()[hotelId] || null;
+}
+
+function starsHtml(rating, max = 5) {
+  const r = Math.round(Number(rating) || 0);
+  return `<span class="stars">${'★'.repeat(Math.min(r, max))}${'☆'.repeat(Math.max(max - r, 0))}</span>`;
+}
+
+function externalSkeletonHtml() {
+  return EXT_SOURCES.map(
+    (src) => `
+      <div class="ext-card loading">
+        <div class="ext-card-head"><span class="ext-logo" style="background:${src.color}">${src.icon}</span>${src.label}</div>
+        <div class="skeleton-line"></div><div class="skeleton-line short"></div>
+      </div>`
+  ).join('');
+}
+
+function extCardHtml(src, d) {
+  const url = safeUrl(d && d.url);
+  const head = `<div class="ext-card-head"><span class="ext-logo" style="background:${src.color}">${src.icon}</span>${src.label}</div>`;
+  const linkLabel = `לכל הביקורות ב-${src.label}`;
+  const link = url
+    ? `<a class="ext-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${linkLabel} ↗</a>`
+    : '';
+
+  if (!d || d.status !== 'ok') {
+    const msg =
+      d && d.status === 'not_found'
+        ? 'לא נמצא עמוד תואם. אפשר לחפש ישירות באתר.'
+        : d && d.status === 'error'
+          ? 'הנתונים אינם זמינים כרגע. אפשר לקרוא ישירות באתר.'
+          : `דירוגים וחוות דעת זמינים ב-${src.label}.`;
+    return `<div class="ext-card ext-card-link">${head}<div class="ext-empty">${msg}</div>${link}</div>`;
+  }
+
+  const ratingRow =
+    typeof d.rating === 'number'
+      ? `<div class="ext-rating"><strong>${d.rating.toFixed(1)}</strong>${starsHtml(d.rating)}<span>${Number(d.count || 0).toLocaleString('he-IL')} ביקורות</span></div>`
+      : '';
+  const ranking = d.ranking ? `<div class="ext-ranking">${escapeHtml(d.ranking)}</div>` : '';
+  const summary = d.summary ? `<div class="ext-summary">${escapeHtml(d.summary)}</div>` : '';
+  const reviews = (d.reviews || [])
+    .filter((r) => r.text)
+    .slice(0, 3)
+    .map(
+      (r) => `
+        <div class="ext-review">
+          <div class="ext-review-meta">
+            <span>${escapeHtml(r.author || 'גולש')}</span>
+            ${typeof r.rating === 'number' ? starsHtml(r.rating) : ''}
+          </div>
+          ${r.title ? `<div class="ext-review-title">${escapeHtml(r.title)}</div>` : ''}
+          <div class="ext-review-text">${escapeHtml(r.text)}</div>
+          ${r.date ? `<div class="ext-review-date">${escapeHtml(r.date)}</div>` : ''}
+        </div>`
+    )
+    .join('');
+  return `<div class="ext-card">${head}${ratingRow}${ranking}${summary}${reviews}${link}</div>`;
+}
+
+function refreshCardRating(hotelId) {
+  if (getAvgRating(hotelId)) return;
+  const ext = getExtRating(hotelId);
+  const el = document.querySelector(`.hotel-card[data-hotel-id="${hotelId}"] .card-rating`);
+  if (el && ext) el.textContent = `🌐 ${Number(ext.rating).toFixed(1)}`;
+}
+
+function renderExternalHero(h, google) {
+  const hero = document.getElementById('extHero');
+  if (!hero || h.photoUrl) return;
+  const photos = (google && google.status === 'ok' && google.photos) || [];
+  if (!photos.length) return;
+  hero.innerHTML = `
+    <div class="hero-carousel">
+      ${photos
+        .map(
+          (p, i) => `
+          <figure>
+            <img src="${escapeHtml(safeUrl(p.src))}" alt="${escapeHtml(h.name)}" loading="${i === 0 ? 'eager' : 'lazy'}" />
+            <figcaption>📷 ${
+              safeUrl(p.attributionUrl)
+                ? `<a href="${escapeHtml(safeUrl(p.attributionUrl))}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.attribution)}</a>`
+                : escapeHtml(p.attribution)
+            } · Google Maps</figcaption>
+          </figure>`
+        )
+        .join('')}
+    </div>`;
+  hero.hidden = false;
+  hero.querySelectorAll('img').forEach((img) => {
+    img.onerror = () => img.closest('figure').remove();
+  });
+}
+
+function renderExternal(h, data) {
+  if (!activeModalHotel || activeModalHotel.id !== h.id) return;
+  const strip = document.getElementById('extStrip');
+  if (!strip) return;
+  strip.innerHTML = EXT_SOURCES.map((src) => extCardHtml(src, data && data[src.key])).join('');
+  renderExternalHero(h, data && data.google);
+}
+
+async function loadExternalReviews(h) {
+  if (externalCache.has(h.id)) {
+    renderExternal(h, externalCache.get(h.id));
+    return;
+  }
+  let data = null;
+  try {
+    const res = await fetch(`/api/external-reviews?id=${encodeURIComponent(h.id)}`);
+    if (res.ok) data = await res.json();
+  } catch {
+    /* offline or static hosting without /api */
+  }
+  if (!data) {
+    // Static preview without serverless functions: link-only fallback
+    const q = encodeURIComponent(h.name || '');
+    data = {
+      google: { status: 'link', url: `https://www.google.com/maps/search/?api=1&query=${q}` },
+    };
+  } else {
+    externalCache.set(h.id, data);
+    saveExtRating(h.id, data);
+    refreshCardRating(h.id);
+  }
+  renderExternal(h, data);
 }
 
 function openHotelModal(h) {
@@ -439,6 +614,7 @@ function openHotelModal(h) {
   document.getElementById('mSub').textContent = `${h.regionRaw} • חברת תיירות: ${h.agency}`;
 
   const revs = getHotelReviews(h.id);
+  const communityRating = getAvgRating(h.id);
   let selectedRating = 5;
 
   const photoBlock = h.photoUrl
@@ -456,7 +632,7 @@ function openHotelModal(h) {
         }
       </div>
     `
-    : '';
+    : '<div class="hotel-hero ext-hero" id="extHero" hidden></div>';
 
   const contactItems = [];
   if (h.website && safeUrl(h.website)) {
@@ -500,35 +676,11 @@ function openHotelModal(h) {
     ${photoBlock}
     ${contactBlock}
 
-    <div class="entitlement-box">
-      <h3>מה הזכאות כוללת</h3>
-      <div style="font-size:13.5px;line-height:1.6;">
-        <strong>בסיס אירוח:</strong> ${escapeHtml(h.boardRaw)}<br/>
-        <strong>סוגי זכאות מאושרים:</strong> ${(h.entitlements || []).map((e) => escapeHtml(e)).join(' • ')}<br/>
-        <strong>הזמנה דרך:</strong> ${escapeHtml(h.agency)}
-        ${h.notes ? `<br/><strong>הערות:</strong> ${escapeHtml(h.notes)}` : ''}
+    <section class="community-section">
+      <div class="section-head">
+        <h3>ביקורות קהילה</h3>
+        ${communityRating ? `<span class="rating-chip community">★ ${communityRating.avg} · ${communityRating.count} ביקורות</span>` : ''}
       </div>
-    </div>
-
-    <div style="font-size:14px;line-height:1.6;">${escapeHtml(h.shortDesc)}</div>
-
-    ${onlineSummaryBlock}
-
-    <div class="pros-cons">
-      <div class="pc-box">
-        <h4 style="color:#059669;">יתרונות בולטים</h4>
-        <ul>${(h.pros || []).map((p) => `<li>${escapeHtml(p)}</li>`).join('')}</ul>
-      </div>
-      <div class="pc-box">
-        <h4 style="color:#dc2626;">נקודות לשים לב</h4>
-        <ul>${(h.cons || []).map((c) => `<li>${escapeHtml(c)}</li>`).join('')}</ul>
-      </div>
-    </div>
-
-    ${buildReviewSectionHtml(h)}
-
-    <div>
-      <h4 style="margin:0 0 10px;">ביקורות קהילה (${revs.length})</h4>
       <div id="reviewsList" style="display:grid;gap:10px;">
         ${
           revs.length
@@ -560,7 +712,41 @@ function openHotelModal(h) {
             : '<div style="font-size:13px;color:var(--muted);">עדיין אין ביקורות קהילה למלון זה. היו הראשונים לשתף!</div>'
         }
       </div>
+    ${buildReviewSectionHtml(h)}
+    </section>
+
+    <section class="ext-section">
+      <div class="section-head">
+        <h3>ביקורות Google</h3>
+      </div>
+      <div class="ext-strip" id="extStrip">${externalSkeletonHtml()}</div>
+    </section>
+
+    <div class="entitlement-box">
+      <h3>מה הזכאות כוללת</h3>
+      <div style="font-size:13.5px;line-height:1.6;">
+        <strong>בסיס אירוח:</strong> ${escapeHtml(h.boardRaw)}<br/>
+        <strong>סוגי זכאות מאושרים:</strong> ${(h.entitlements || []).map((e) => escapeHtml(e)).join(' • ')}<br/>
+        <strong>הזמנה דרך:</strong> ${escapeHtml(h.agency)}
+        ${h.notes ? `<br/><strong>הערות:</strong> ${escapeHtml(h.notes)}` : ''}
+      </div>
     </div>
+
+    <div style="font-size:14px;line-height:1.6;">${escapeHtml(h.shortDesc)}</div>
+
+    ${onlineSummaryBlock}
+
+    <div class="pros-cons">
+      <div class="pc-box">
+        <h4 style="color:#059669;">יתרונות בולטים</h4>
+        <ul>${(h.pros || []).map((p) => `<li>${escapeHtml(p)}</li>`).join('')}</ul>
+      </div>
+      <div class="pc-box">
+        <h4 style="color:#dc2626;">נקודות לשים לב</h4>
+        <ul>${(h.cons || []).map((c) => `<li>${escapeHtml(c)}</li>`).join('')}</ul>
+      </div>
+    </div>
+
   `;
 
   // Wire auth/verify buttons inside modal if present
@@ -666,6 +852,7 @@ function openHotelModal(h) {
   }
 
   modal.classList.add('open');
+  loadExternalReviews(h);
 }
 
 async function fetchPublicConfig() {

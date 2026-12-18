@@ -405,6 +405,87 @@
       cursor: pointer;
     }
 
+    /* Community reviews: primary section */
+    .community-section {
+      border: 2px solid #bfdbfe;
+      background: #f8fbff;
+      border-radius: 12px;
+      padding: 14px;
+      display: grid;
+      gap: 12px;
+    }
+    .section-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .section-head h3 { margin: 0; font-size: 16px; color: #0f172a; }
+    .section-note { font-size: 11.5px; color: var(--muted); }
+    .rating-chip { font-size: 12.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+    .rating-chip.community { background: #fef3c7; color: #92400e; }
+
+    .write-review > summary {
+      cursor: pointer; list-style: none; font-weight: 700; font-size: 13.5px; color: var(--primary);
+      background: #fff; border: 1px dashed #93c5fd; border-radius: 8px; padding: 9px 12px; text-align: center;
+    }
+    .write-review > summary::-webkit-details-marker { display: none; }
+    .write-review[open] > summary { margin-bottom: 10px; }
+
+    /* External sources: horizontal strip */
+    .ext-section { display: grid; gap: 8px; min-width: 0; }
+    .ext-section .section-head h3 { font-size: 14px; color: var(--muted); }
+    .ext-strip {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      padding-bottom: 6px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .ext-card {
+      flex: 1 1 100%;
+      scroll-snap-align: start;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12.5px;
+    }
+    .ext-card-head { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px; }
+    .ext-logo {
+      width: 20px; height: 20px; border-radius: 5px; color: #fff;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800;
+    }
+    .ext-rating { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+    .ext-rating strong { font-size: 20px; color: #0f172a; }
+    .ext-rating span:last-child { color: var(--muted); font-size: 11.5px; }
+    .stars { color: #f59e0b; letter-spacing: 1px; }
+    .ext-ranking { font-size: 11.5px; color: #047857; font-weight: 600; }
+    .ext-summary { line-height: 1.5; background: #f8fafc; border-radius: 8px; padding: 6px 8px; }
+    .ext-review { border-top: 1px solid var(--border); padding-top: 6px; }
+    .ext-review-meta { display: flex; justify-content: space-between; gap: 6px; font-weight: 600; font-size: 12px; }
+    .ext-review-title { font-weight: 600; margin-top: 2px; }
+    .ext-review-text {
+      line-height: 1.45; color: #334155;
+      display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .ext-review-date { font-size: 11px; color: var(--muted); }
+    .ext-empty { color: var(--muted); line-height: 1.5; flex: 1; }
+    .ext-link { color: var(--primary); font-weight: 600; text-decoration: none; margin-top: auto; padding-top: 4px; }
+    .ext-link:hover { text-decoration: underline; }
+    .skeleton-line { height: 10px; border-radius: 4px; background: linear-gradient(90deg,#eef2f7,#f8fafc,#eef2f7); background-size: 200% 100%; animation: shimmer 1.2s infinite; }
+    .skeleton-line.short { width: 60%; }
+    @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+    /* Hero photo carousel */
+    .hero-carousel { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: 10px; }
+    .hero-carousel figure { margin: 0; flex: 0 0 88%; scroll-snap-align: center; position: relative; }
+    .hero-carousel img { width: 100%; height: 230px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); display: block; }
+    .hero-carousel figcaption {
+      position: absolute; bottom: 6px; right: 6px; background: rgba(15,23,42,.65); color: #fff;
+      font-size: 10.5px; padding: 2px 7px; border-radius: 6px;
+    }
+    .hero-carousel figcaption a { color: #fff; }
+
     @media (max-width: 860px) {
       body { height: auto; overflow: auto; }
       .layout { grid-template-columns: 1fr; }
