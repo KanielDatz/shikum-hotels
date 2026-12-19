@@ -157,7 +157,7 @@ test("admin-verify-stay rejects malformed user ids", async () => {
   assert.equal(res.statusCode, 400);
 });
 
-test("google-ratings returns rating per hotel and caches for a week", async () => {
+test("google-ratings returns rating per hotel and caches for a month", async () => {
   let n = 0;
   const fetchImpl = async (url, opts) => {
     n++;
@@ -170,7 +170,7 @@ test("google-ratings returns rating per hotel and caches for a week", async () =
   await h({ method: "GET" }, res);
   assert.equal(n, 2);
   assert.deepEqual(res.body.ratings, { 1: { rating: 4.3, count: 900 } });
-  assert.match(res.headers["Cache-Control"], /s-maxage=604800/);
+  assert.match(res.headers["Cache-Control"], /s-maxage=2592000/);
 });
 
 test("google-ratings without a key returns empty and short cache", async () => {

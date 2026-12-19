@@ -7,8 +7,8 @@
  * source to a search link; the endpoint itself still answers 200.
  */
 
-// A week: keeps Places API calls (and cost) within the monthly free tier.
-const CACHE_HEADER = "public, s-maxage=604800, stale-while-revalidate=604800";
+// A month: keeps Places API calls (and cost) within the monthly free tier.
+const CACHE_HEADER = "public, s-maxage=2592000, stale-while-revalidate=2592000";
 // Used when no source returned real data (missing key, upstream error, quota): retry after 10 minutes.
 const SHORT_CACHE_HEADER = "public, s-maxage=600";
 const GOOGLE_BASE = "https://places.googleapis.com/v1";
@@ -26,7 +26,7 @@ const GOOGLE_FIELDS = [
 // Newer/optional fields that some projects or regions reject with 400; retried without them.
 const OPTIONAL_GOOGLE_FIELDS = new Set(["reviewSummary"]);
 const BASIC_GOOGLE_FIELDS = GOOGLE_FIELDS.filter((f) => !OPTIONAL_GOOGLE_FIELDS.has(f));
-const MAX_PHOTOS = 3;
+const MAX_PHOTOS = 6;
 const MAX_REVIEWS = 5;
 const TIMEOUT_MS = 8000;
 
