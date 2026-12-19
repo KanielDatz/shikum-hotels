@@ -116,7 +116,7 @@ test("google data is normalized and the key never leaks", async () => {
   assert.equal(g.photos[0].attribution, "Dana");
   const s = JSON.stringify(res.body);
   assert.ok(!s.includes("G_SECRET_KEY"));
-  assert.match(res.headers["Cache-Control"], /s-maxage=86400/);
+  assert.match(res.headers["Cache-Control"], /s-maxage=2592000/);
 });
 
 test("googlePlaceId override skips searching", async () => {
@@ -166,14 +166,14 @@ test("place-photo redirects to the Google photoUri", async () => {
   await h({ method: "GET", query: { name: "places/A/photos/B" } }, res);
   assert.equal(res.statusCode, 302);
   assert.equal(res.headers.Location, "https://lh3.googleusercontent.com/p/xyz");
-  assert.match(res.headers["Cache-Control"], /s-maxage=86400/);
+  assert.match(res.headers["Cache-Control"], /s-maxage=2592000/);
 });
 
 test("fallback responses are cached briefly so config fixes show up fast", async () => {
   const h = createExternalReviewsHandler({ env: {}, fetchImpl: makeFetch(), hotels: HOTELS });
   const res = mockRes();
   await h({ method: "GET", query: { id: "1" } }, res);
-  assert.match(res.headers["Cache-Control"], /s-maxage=60\b/);
+  assert.match(res.headers["Cache-Control"], /s-maxage=600\b/);
 });
 
 test("google retries without optional fields when the full field mask is rejected", async () => {

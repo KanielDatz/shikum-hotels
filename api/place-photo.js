@@ -7,7 +7,7 @@
  */
 
 const NAME_RE = /^places\/[A-Za-z0-9_-]+\/photos\/[A-Za-z0-9_-]+$/;
-const CACHE_HEADER = "public, s-maxage=86400, stale-while-revalidate=604800";
+const CACHE_HEADER = "public, s-maxage=2592000, stale-while-revalidate=2592000";
 
 function createPlacePhotoHandler({ env = process.env, fetchImpl = globalThis.fetch } = {}) {
   return async function handler(req, res) {

@@ -2,13 +2,15 @@
  * Vercel Serverless Function: GET /api/google-ratings
  * Returns { ratings: { [hotelId]: { rating, count } } } for every hotel, so
  * the list can show Google ratings without opening each hotel.
- * Cached for a week on the CDN to keep Places API cost low.
+ * Cached for a month on the CDN to keep Places API cost low.
  */
 
 const { lookupGooglePlace, cleanKey } = require("./external-reviews");
 
-const WEEK_CACHE = "public, s-maxage=604800, stale-while-revalidate=604800";
-const SHORT_CACHE = "public, s-maxage=60";
+const MONTH_CACHE = "public, s-maxage=2592000, stale-while-revalidate=2592000";
+// Some hotels missing (e.g. daily quota hit): try again tomorrow, not in a month.
+const DAY_CACHE = "public, s-maxage=86400, stale-while-revalidate=86400";
+const SHORT_CACHE = "public, s-maxage=600";
 const CONCURRENCY = 8;
 
 async function mapLimit(items, limit, fn) {
@@ -33,19 +35,25 @@ function createGoogleRatingsHandler({ env = process.env, fetchImpl = globalThis.
     }
     const key = cleanKey(env.GOOGLE_PLACES_API_KEY);
     const ratings = {};
+    let quotaHit = false;
+    let failed = false;
     if (key) {
       await mapLimit(list, CONCURRENCY, async (hotel) => {
+        if (quotaHit) return; // stop spending requests once Google says the daily quota is used up
         try {
           const place = await lookupGooglePlace({ hotel, key, fetchImpl, fields: ["rating", "userRatingCount"] });
           if (place && typeof place.rating === "number") {
             ratings[hotel.id] = { rating: place.rating, count: place.userRatingCount || 0 };
           }
         } catch (err) {
+          failed = true;
+          if (/\b429\b/.test(String(err && err.message))) quotaHit = true;
           console.warn(`google-ratings: hotel ${hotel.id} failed:`, err && err.message);
         }
       });
     }
-    res.setHeader("Cache-Control", Object.keys(ratings).length ? WEEK_CACHE : SHORT_CACHE);
+    const found = Object.keys(ratings).length;
+    res.setHeader("Cache-Control", found === 0 ? SHORT_CACHE : failed ? DAY_CACHE : MONTH_CACHE);
     return res.status(200).json({ ratings });
   };
 }

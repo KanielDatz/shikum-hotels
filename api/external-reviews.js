@@ -7,9 +7,10 @@
  * source to a search link; the endpoint itself still answers 200.
  */
 
-const CACHE_HEADER = "public, s-maxage=86400, stale-while-revalidate=604800";
-// Used when no source returned real data (missing key, upstream error), so a fix shows up quickly.
-const SHORT_CACHE_HEADER = "public, s-maxage=60";
+// A month: keeps Places API calls (and cost) within the monthly free tier.
+const CACHE_HEADER = "public, s-maxage=2592000, stale-while-revalidate=2592000";
+// Used when no source returned real data (missing key, upstream error, quota): retry after 10 minutes.
+const SHORT_CACHE_HEADER = "public, s-maxage=600";
 const GOOGLE_BASE = "https://places.googleapis.com/v1";
 const GOOGLE_FIELDS = [
   "id",
