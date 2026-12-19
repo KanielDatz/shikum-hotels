@@ -178,5 +178,21 @@ test("google-ratings without a key returns empty and short cache", async () => {
   const res = mockRes();
   await h({ method: "GET" }, res);
   assert.deepEqual(res.body.ratings, {});
-  assert.match(res.headers["Cache-Control"], /s-maxage=60\b/);
+  assert.match(res.headers["Cache-Control"], /s-maxage=600\b/);
+});
+
+test("google-ratings stops on daily quota (429) and caches partial results for a day only", async () => {
+  const many = Array.from({ length: 30 }, (_, i) => ({ id: i + 1, name: `מלון ${i + 1}`, city: "אילת", lat: 29.55, lng: 34.95 }));
+  let n = 0;
+  const fetchImpl = async () => {
+    n++;
+    if (n > 3) return { ok: false, status: 429, json: async () => ({ error: { message: "Quota exceeded" } }), text: async () => "Quota exceeded" };
+    return { ok: true, status: 200, json: async () => ({ places: [{ rating: 4.1, userRatingCount: 10 }] }) };
+  };
+  const h = createGoogleRatingsHandler({ env: { GOOGLE_PLACES_API_KEY: "k" }, fetchImpl, hotels: many });
+  const res = mockRes();
+  await h({ method: "GET" }, res);
+  assert.equal(Object.keys(res.body.ratings).length, 3);
+  assert.ok(n < 30, `should stop early, made ${n} calls`);
+  assert.match(res.headers["Cache-Control"], /s-maxage=86400\b/);
 });
