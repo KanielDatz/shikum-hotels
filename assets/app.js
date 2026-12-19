@@ -26,6 +26,8 @@ let selectedEntitlement = '';
 let pendingIntent = null; // { type: 'review', hotelId } | { type: 'feedback', hotelId }
 let lastFocusedEl = null;
 let applyingUrl = false;
+// Map is the default view (Daniel's call); ?view=list in the URL overrides.
+let currentView = 'map';
 
 // Honest data provenance: fill in when the hotel list is re-verified against
 // the Rehabilitation Division publications. Empty = not yet entered, and the
@@ -372,6 +374,8 @@ function currentFilterParams() {
   if (document.getElementById('glattOnly').checked) params.set('glatt', '1');
   if (document.getElementById('newOnly').checked) params.set('new', '1');
   if (activeModalHotel) params.set('hotel', String(activeModalHotel.id));
+  // Map is the default, so only the list view needs to be in the URL.
+  if (currentView === 'list') params.set('view', 'list');
   return params;
 }
 
@@ -402,6 +406,7 @@ function applyUrlParams() {
     selectedEntitlement = params.get('ent') || '';
     document.getElementById('glattOnly').checked = params.get('glatt') === '1';
     document.getElementById('newOnly').checked = params.get('new') === '1';
+    setView(params.get('view') === 'list' ? 'list' : 'map', { sync: false });
     return params.get('hotel');
   } finally {
     applyingUrl = false;
@@ -1531,12 +1536,14 @@ function initFiltersToggle() {
   };
 }
 
-function setView(view) {
-  document.body.classList.toggle('view-map', view === 'map');
-  document.body.classList.toggle('view-list', view !== 'map');
-  document.getElementById('viewListBtn')?.setAttribute('aria-pressed', String(view !== 'map'));
-  document.getElementById('viewMapBtn')?.setAttribute('aria-pressed', String(view === 'map'));
-  if (view === 'map') {
+function setView(view, { sync = true } = {}) {
+  currentView = view === 'list' ? 'list' : 'map';
+  document.body.classList.toggle('view-map', currentView === 'map');
+  document.body.classList.toggle('view-list', currentView === 'list');
+  document.getElementById('viewListBtn')?.setAttribute('aria-pressed', String(currentView === 'list'));
+  document.getElementById('viewMapBtn')?.setAttribute('aria-pressed', String(currentView === 'map'));
+  if (sync) syncUrl();
+  if (currentView === 'map') {
     setTimeout(() => {
       map.invalidateSize();
       const filteredIds = new Set(
@@ -1548,7 +1555,8 @@ function setView(view) {
 }
 
 async function bootstrap() {
-  document.body.classList.add('view-list');
+  // Map first by default; applyUrlParams() below honors ?view=list.
+  setView('map', { sync: false });
   document.getElementById('viewListBtn').onclick = () => setView('list');
   document.getElementById('viewMapBtn').onclick = () => setView('map');
 
