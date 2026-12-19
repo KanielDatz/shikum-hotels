@@ -24,7 +24,7 @@ function toDateText(ts) {
 }
 
 export function createPanels(deps) {
-  const { cloud, getHotels, getAllReviews, reviewItemHtml, wireReviewActions, escapeHtml, openHotelModal, currentMonth, signIn } = deps;
+  const { cloud, getHotels, getAllReviews, reviewItemHtml, wireReviewActions, escapeHtml, openHotelModal, currentMonth, signIn, onClose } = deps;
 
   let current = null; // { kind: 'mine' | 'admin' | 'feedback', tab?, hotelId? }
   const modal = () => document.getElementById('panelModal');
@@ -40,6 +40,7 @@ export function createPanels(deps) {
   function close() {
     current = null;
     modal().classList.remove('open');
+    if (typeof onClose === 'function') onClose();
   }
 
   function hotelName(id) {
@@ -50,7 +51,12 @@ export function createPanels(deps) {
   function needsCloudHtml() {
     if (!cloud.enabled) return '<div class="panel-empty">אפשרות זו זמינה רק כשהאתר מחובר לענן (Firebase).</div>';
     if (!cloud.user) {
-      return '<div class="panel-empty"><p>יש להתחבר כדי להמשיך.</p><button type="button" class="btn-primary" id="panelSignIn">התחברות עם Google</button></div>';
+      return `<div class="panel-empty" style="text-align:start;">
+        <p><strong>עוד רגע — הנה בדיוק למה מתחברים:</strong></p>
+        <p>גלישה, חיפוש וקריאת ביקורות פתוחים לכולם בלי התחברות. התחברות עם Google נדרשת רק כדי לשלוח פנייה או לכתוב ביקורת — כדי למנוע ספאם, וכדי שתוכלו לעקוב אחרי הפנייה ולערוך או למחוק את מה שכתבתם. נשמרים רק שם התצוגה ומזהה החשבון. לא מבקשים תעודת זהות, תעודת נכה או מידע רפואי.</p>
+        <p>אחרי ההתחברות תחזרו בדיוק לטופס הזה, עם המלון שבחרתם.</p>
+        <button type="button" class="btn-primary" id="panelSignIn">התחברות עם Google — וחוזרים לכאן</button>
+      </div>`;
     }
     return '';
   }
@@ -190,7 +196,7 @@ export function createPanels(deps) {
     const hotels = [...getHotels()].sort((a, b) => a.name.localeCompare(b.name, 'he'));
     bodyEl().innerHTML = `
       <form class="review-form" id="feedbackForm">
-        <p class="panel-intro">מצאתם מידע שגוי, מלון שהצטרף לרשימה או ירד ממנה? כתבו לנו ונעדכן.</p>
+        <p class="panel-intro">מצאתם מידע שגוי, מלון שהצטרף לרשימה או ירד ממנה? כתבו לנו ונעדכן. הפנייה גלויה רק לכם ולמנהלי הקהילה, ואפשר לעקוב אחרי הסטטוס שלה ב״הביקורות שלי״. נא לא לכלול פרטים אישיים או רפואיים.</p>
         <label class="field-label">סוג הפנייה
           <select id="fbType">${Object.entries(FEEDBACK_TYPES)
             .map(([k, v]) => `<option value="${k}">${escapeHtml(v)}</option>`)
@@ -213,7 +219,7 @@ export function createPanels(deps) {
     document.getElementById('feedbackForm').onsubmit = async (e) => {
       e.preventDefault();
       const message = document.getElementById('fbMessage').value.trim();
-      if (message.length < 5) return alert('נא לכתוב לפחות 5 תווים');
+      if (message.length < 5) return alert('כמעט שם: נא לכתוב לפחות 5 תווים בפרטי הפנייה, כדי שנבין מה לתקן.');
       const hotelVal = document.getElementById('fbHotel').value;
       const btn = e.target.querySelector('button[type="submit"]');
       btn.disabled = true;
@@ -230,7 +236,7 @@ export function createPanels(deps) {
         });
         bodyEl().innerHTML = '<div class="panel-empty"><p>✓ הפנייה נשלחה. תודה!</p><p>אפשר לעקוב אחרי הסטטוס ב"הביקורות שלי".</p></div>';
       } catch (err) {
-        alert(`השליחה נכשלה: ${err?.message || err}`);
+        alert(`הפנייה לא נשלחה: ${err?.message || err}. הטקסט נשאר בטופס — אפשר לנסות שוב.`);
         btn.disabled = false;
       }
     };

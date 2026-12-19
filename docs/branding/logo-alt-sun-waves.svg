@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 140" role="img" aria-label="חלופת לוגו: שמש וגלים">
+  <!-- Alternative A: sunrise over water — rest and recovery. -->
+  <rect x="396" y="10" width="114" height="114" rx="57" fill="#f6f1e7"/>
+  <circle cx="453" cy="62" r="24" fill="#e9a13b"/>
+  <path d="M410 82c12-9 24-9 36 0s24 9 36 0" fill="none" stroke="#0e7c7b" stroke-width="7" stroke-linecap="round"/>
+  <path d="M418 100c10-8 20-8 30 0s20 8 30 0" fill="none" stroke="#123a63" stroke-width="7" stroke-linecap="round"/>
+  <text x="378" y="62" text-anchor="end" direction="rtl" font-family="system-ui,'Segoe UI',Arial,sans-serif" font-size="40" font-weight="800" fill="#123a63">מפת מלונות הבראה</text>
+  <text x="378" y="98" text-anchor="end" direction="rtl" font-family="system-ui,'Segoe UI',Arial,sans-serif" font-size="21" font-weight="600" fill="#0e7c7b">מיזם קהילתי עצמאי · קהילת הזכאים</text>
+</svg>

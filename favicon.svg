@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="מפת מלונות הבראה">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d2c4c"/><stop offset="1" stop-color="#0e7c7b"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#g)"/>
+  <path d="M64 14c-19 0-34 15-34 33 0 25 34 54 34 54s34-29 34-54c0-18-15-33-34-33z" fill="#ffffff"/>
+  <path d="M64 66c-9-10-25-5-25 7 0 10 14 17 25 25 11-8 25-15 25-25 0-12-16-17-25-7z" fill="#0e7c7b" transform="translate(0,-16)"/>
+  <path d="M20 112c10-7 19-7 29 0s19 7 29 0 19-7 30 0" fill="none" stroke="#f2d492" stroke-width="6" stroke-linecap="round"/>
+</svg>

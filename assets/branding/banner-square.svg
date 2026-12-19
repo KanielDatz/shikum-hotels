@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" role="img" aria-label="מפת מלונות הבראה — מיזם קהילתי עצמאי">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d2c4c"/><stop offset="0.62" stop-color="#123a63"/><stop offset="1" stop-color="#0e7c7b"/>
+    </linearGradient>
+  </defs>
+  <rect width="1080" height="1080" fill="url(#bg)"/>
+  <circle cx="90" cy="90" r="230" fill="#ffffff" opacity="0.06"/>
+  <circle cx="1020" cy="1010" r="280" fill="#f2d492" opacity="0.10"/>
+  <g transform="translate(415,84)">
+    <rect width="250" height="250" rx="56" fill="#ffffff" opacity="0.12"/>
+    <path d="M125 28c-37 0-66 29-66 64 0 48 66 104 66 104s66-56 66-104c0-35-29-64-66-64z" fill="#ffffff"/>
+    <path d="M125 130c-17-20-48-9-48 13 0 20 27 33 48 48 21-15 48-28 48-48 0-22-31-33-48-13z" fill="#0e7c7b" transform="translate(0,-32)"/>
+    <path d="M38 222c20-13 37-13 57 0s37 13 57 0 37-13 60 0" fill="none" stroke="#f2d492" stroke-width="10" stroke-linecap="round"/>
+  </g>
+  <text x="540" y="430" text-anchor="middle" direction="rtl" font-family="system-ui,'Segoe UI',Arial,sans-serif" font-size="38" font-weight="700" fill="#f2d492">מיזם קהילתי עצמאי · קהילת הזכאים</text>
+  <text x="540" y="548" text-anchor="middle" direction="rtl" font-family="system-ui,'Segoe UI',Arial,sans-serif" font-size="104" font-weight="850" fill="#ffffff">מפת מלונות הבראה</text>
+  <text x="540" y="640" text-anchor="middle" direction="rtl" font-family="system-ui,'Segoe UI',Arial,sans-serif" font-size="44" font-weight="600" fill="#dcecf5">103 מלונות · סינון לפי זכאות ואזור</text>
+  <text x="540" y="706" text-anchor="middle" direction="rtl" font-family="system-ui,'Segoe UI',Arial,sans-serif" font-size="40" fill="#ffffff" opacity="0.9">חוויות מהקהילה, נגישות — ובחירה בנחת</text>
+  <g>
+    <rect x="330" y="770" width="420" height="92" rx="46" fill="#f2d492"/>
+    <text x="540" y="830" text-anchor="middle" direction="rtl" font-family="system-ui,'Segoe UI',Arial,sans-serif" font-size="42" font-weight="800" fill="#0d2c4c">למפה ולמלונות ←</text>
+  </g>
+  <text x="540" y="990" text-anchor="middle" direction="rtl" font-family="system-ui,'Segoe UI',Arial,sans-serif" font-size="29" fill="#ffffff" opacity="0.82">אינו קשור למשרד הביטחון או לאגף השיקום</text>
+  <text x="540" y="1032" text-anchor="middle" font-family="system-ui,'Segoe UI',Arial,sans-serif" font-size="29" fill="#ffffff" opacity="0.82">shikum-hotels.vercel.app</text>
+</svg>
