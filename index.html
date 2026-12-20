@@ -667,6 +667,16 @@
     .review-foot { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px; color:var(--muted); }
     .review-actions { display:flex; gap:6px; flex-wrap:wrap; }
     .stay-badge { background:#dcfce7; color:#166534; border-radius:999px; padding:1px 8px; font-size:11px; font-weight:700; white-space:nowrap; }
+    .author-badge { border-radius:999px; padding:1px 8px; font-size:11px; font-weight:700; white-space:nowrap; }
+    .author-badge.verified { background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; }
+    .author-badge.unverified { background:#fffbeb; color:#92400e; border:1px solid #fde68a; }
+    .review-item.unverified-author { border-inline-start:3px solid #f59e0b; }
+    .unverified-notice { background:#fffbeb; border:1.5px solid #fde68a; border-radius:10px; padding:10px 12px; font-size:14px; line-height:1.55; }
+    .verified-notice { background:#ecfdf5; border:1.5px solid #a7f3d0; border-radius:10px; padding:10px 12px; font-size:14px; line-height:1.55; }
+    .verify-code-details { border:1.5px solid var(--border); border-radius:12px; padding:12px 14px; background:#fff; }
+    .verify-code-details summary { cursor:pointer; font-weight:800; font-size:15.5px; min-height:44px; display:flex; align-items:center; }
+    .verify-code-details .verify-form { margin-top:10px; }
+    .btn-admin-verify-member { background:none; border:1px solid #a7f3d0; border-radius:6px; padding:2px 8px; font-size:12px; cursor:pointer; color:#047857; font-family:inherit; font-weight:700; }
     .btn-report, .btn-admin-stay, .btn-del-rev { background:none; border:1px solid var(--border, #d1d5db); border-radius:6px; padding:2px 8px; font-size:12px; cursor:pointer; color:inherit; font-family:inherit; }
     .btn-del-rev { color:#b91c1c; border-color:#fecaca; }
     .btn-admin-stay { color:#166534; border-color:#bbf7d0; }
@@ -685,8 +695,8 @@
     .panel-intro { margin:0 0 6px; font-size:14px; }
     .panel-list { display:flex; flex-direction:column; gap:10px; margin-bottom:16px; }
     .panel-empty { padding:16px; text-align:center; color:var(--muted); font-size:14px; }
-    .panel-tabs { display:flex; gap:6px; margin-bottom:12px; border-bottom:1px solid var(--border, #e5e7eb); }
-    .panel-tab { background:none; border:none; border-bottom:3px solid transparent; padding:8px 12px; font:inherit; font-weight:600; cursor:pointer; color:var(--muted); }
+    .panel-tabs { display:flex; gap:6px; margin-bottom:12px; border-bottom:1px solid var(--border, #e5e7eb); overflow-x:auto; }
+    .panel-tab { background:none; border:none; border-bottom:3px solid transparent; padding:8px 12px; font:inherit; font-weight:600; cursor:pointer; color:var(--muted); white-space:nowrap; }
     .panel-tab.active { color:inherit; border-bottom-color:#2563eb; }
     .mine-item { display:flex; flex-direction:column; gap:4px; }
     .mine-item .btn-edit-rev { align-self:flex-start; }
@@ -847,15 +857,16 @@
         </ol>
         <h3>גלישה חופשית, בלי התחברות</h3>
         <p>חיפוש, סינון, מפה וקריאת ביקורות פתוחים לכולם. התחברות נדרשת רק כדי <strong>לכתוב</strong> ביקורת או לשלוח פנייה — כדי למנוע ספאם וביקורות מזויפות, וכדי שתוכלו לערוך או למחוק את מה שכתבתם ולעקוב אחרי פניות.</p>
-        <h3>כתיבת ביקורת — שלושה שלבים שקופים</h3>
+        <h3>כתיבת ביקורת — שקוף ובלי שערים</h3>
         <ol class="steps">
           <li><span><strong>התחברות עם Google.</strong> נשמרים רק שם התצוגה והמזהה של החשבון לצורך שיוך הביקורת אליכם. לא מבקשים סיסמה.</span></li>
-          <li><span><strong>אימות קהילתי חד־פעמי.</strong> קוד הזמנה שמחולק בקבוצות הזכאים הסגורות + שאלת סינון קצרה. <strong>לא</strong> מבקשים תעודת זהות, תעודת נכה, מספר תיק או מידע רפואי — לעולם.</span></li>
-          <li><span><strong>כתיבת הביקורת.</strong> דירוג, חודש שהייה וכמה מילים. תמונות הן רשות, עד 4. הביקורת מתפרסמת מיד, בלי המתנה לאישור.</span></li>
+          <li><span><strong>כתיבת הביקורת — מיד.</strong> דירוג, חודש שהייה וכמה מילים. תמונות הן רשות, עד 4. הביקורת מתפרסמת מיד, בלי המתנה לאישור ובלי חובת אימות.</span></li>
+          <li><span><strong>אימות קהילתי — אופציונלי.</strong> קוד הזמנה שמחולק בקבוצות הזכאים הסגורות מאפשר אימות אוטומטי ומידי בכל רגע. ביקורות של חברים מאומתים מסומנות כמאומתות ורק הן נכללות בציון הקהילה; ביקורת בלי אימות מסומנת ״ביקורת לא מאומתת״ ואינה נכללת בציון. <strong>לא</strong> מבקשים תעודת זהות, תעודת נכה, מספר תיק או מידע רפואי — לעולם.</span></li>
         </ol>
         <h3>כללי הביקורות</h3>
         <ul class="rules-list">
           <li>ביקורת אחת לכל משתמש לכל מלון — אפשר לערוך או למחוק אותה בכל עת ב״הביקורות שלי״.</li>
+          <li>ציון הקהילה של מלון מחושב <strong>רק</strong> מביקורות של חברי קהילה מאומתים. ביקורות לא מאומתות גלויות לקריאה ומסומנות בבירור, ומנהלי האתר בודקים אותן ויכולים לפנות לכותב במייל כדי להציע אימות, או להסיר ביקורת שמפרה את הכללים.</li>
           <li>תג ״✓ שהייה מאומתת״ אומר שהמערכת בדקה, ברגע הלחיצה על ״אני במלון עכשיו״, שהמיקום היה עד כ־300 מטר מהמלון (או שמנהל אישר ידנית). <strong>המיקום עצמו לא נשמר.</strong></li>
           <li>ביקורת חשודה אפשר לדווח עליה; מנהל הקהילה יכול להסיר ביקורות שמפרות את הכללים.</li>
           <li>נא לא לכתוב בביקורת פרטים אישיים או רפואיים שלכם או של אחרים.</li>
@@ -898,8 +909,8 @@
     <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="verifyTitle">
       <div class="modal-header">
         <div>
-          <h2 id="verifyTitle">אימות קהילתי חד־פעמי</h2>
-          <div style="font-size:12.5px;color:var(--muted);margin-top:4px;">לכתיבת ביקורות והעלאת תמונות</div>
+          <h2 id="verifyTitle">אימות קהילתי — אופציונלי</h2>
+          <div style="font-size:12.5px;color:var(--muted);margin-top:4px;">אפשר לכתוב ביקורת גם בלי אימות; האימות מסמן את הביקורות כמאומתות ומכניס אותן לציון הקהילה</div>
         </div>
         <button class="close-btn" id="closeVerifyModal" aria-label="סגור">✕</button>
       </div>
@@ -907,26 +918,30 @@
         <p id="verifyIntent" style="margin:0;font-size:15px;"></p>
         <ol class="steps" aria-label="שלבי כתיבת ביקורת">
           <li class="done"><span><strong>התחברות עם Google</strong> — הושלמה. כך מונעים ספאם וביקורות מזויפות.</span></li>
-          <li class="current"><span><strong>אימות קהילתי קצר</strong> — קוד הזמנה מהקבוצות הסגורות + שאלת סינון. זהו שלב חד־פעמי.</span></li>
-          <li><span><strong>כתיבת הביקורת</strong> — נחזיר אתכם בדיוק למלון שממנו התחלתם. הביקורת מתפרסמת מיד.</span></li>
+          <li class="current"><span><strong>כתיבת הביקורת</strong> — אפשר מיד, גם בלי אימות. הביקורת תתפרסם ותסומן ״ביקורת לא מאומתת״, ולא תיכלל בציון הקהילה.</span></li>
+          <li><span><strong>אימות קהילתי (אופציונלי, חד־פעמי)</strong> — עם קוד הזמנה מהקבוצות הסגורות האימות אוטומטי ומידי, והביקורות שלכם יסומנו כמאומתות וייכנסו לציון הקהילה.</span></li>
         </ol>
         <div class="privacy-callout">
           <strong>שמירה מלאה על פרטיות:</strong> אין להעלות או להזין תעודת נכה, מספר תעודת זהות, מספר תיק או כל מידע רפואי. האימות שומר רק סימון ״חבר קהילה מאומת״ בחשבון שלכם.
         </div>
-        <form class="verify-form" id="verifyForm">
-          <div>
-            <label for="inviteCodeInput" style="display:block;font-size:13px;font-weight:600;margin-bottom:4px;">קוד הזמנה קהילתי</label>
-            <input type="text" id="inviteCodeInput" autocomplete="off" placeholder="הזינו קוד הזמנה..." required />
-            <div id="verifyInviteHint" style="font-size:13.5px;color:var(--muted);margin-top:4px;"></div>
-          </div>
-          <div>
-            <label id="verifyQuestionLabel" for="screeningAnswerInput" style="display:block;font-size:13px;font-weight:600;margin-bottom:4px;">שאלת סינון קהילתית</label>
-            <input type="text" id="screeningAnswerInput" autocomplete="off" placeholder="הזינו תשובה..." required />
-          </div>
-          <div id="verifyError" style="color:#b91c1c;font-size:12.5px;font-weight:600;"></div>
-          <div id="verifySuccess" style="color:#047857;font-size:12.5px;font-weight:600;"></div>
-          <button type="submit" class="btn-primary" id="verifySubmitBtn">אישור והמשך לכתיבת הביקורת</button>
-        </form>
+        <button type="button" class="btn-primary" id="continueUnverifiedBtn" style="width:100%;">המשך לכתיבת ביקורת בלי אימות</button>
+        <details class="verify-code-details" id="verifyCodeDetails">
+          <summary>יש לי קוד הזמנה — אימות אוטומטי ומידי</summary>
+          <form class="verify-form" id="verifyForm">
+            <div>
+              <label for="inviteCodeInput" style="display:block;font-size:13px;font-weight:600;margin-bottom:4px;">קוד הזמנה קהילתי</label>
+              <input type="text" id="inviteCodeInput" autocomplete="off" placeholder="הזינו קוד הזמנה..." required />
+              <div id="verifyInviteHint" style="font-size:13.5px;color:var(--muted);margin-top:4px;"></div>
+            </div>
+            <div>
+              <label id="verifyQuestionLabel" for="screeningAnswerInput" style="display:block;font-size:13px;font-weight:600;margin-bottom:4px;">שאלת סינון קהילתית</label>
+              <input type="text" id="screeningAnswerInput" autocomplete="off" placeholder="הזינו תשובה..." required />
+            </div>
+            <div id="verifyError" style="color:#b91c1c;font-size:12.5px;font-weight:600;"></div>
+            <div id="verifySuccess" style="color:#047857;font-size:12.5px;font-weight:600;"></div>
+            <button type="submit" class="btn-primary" id="verifySubmitBtn">אימות והמשך</button>
+          </form>
+        </details>
       </div>
     </div>
   </div>

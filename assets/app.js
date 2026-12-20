@@ -11,6 +11,7 @@
  */
 
 import { createPanels } from './panels.js';
+import { communityScore, isAuthorVerified, isUnverifiedReview, unverifiedQueue } from './review-logic.js';
 
 const STORAGE_KEY = 'shikum_community_reviews_v1';
 const FIREBASE_CDN_VERSION = '10.14.1';
@@ -91,11 +92,10 @@ function getHotelReviews(hotelId) {
   return reviewsByHotel[String(hotelId)] || reviewsByHotel[hotelId] || [];
 }
 
+// Community score: verified authors only (see assets/review-logic.js).
+// Unverified reviews are readable but never enter the average or its count.
 function getAvgRating(hotelId) {
-  const revs = getHotelReviews(hotelId);
-  if (!revs.length) return null;
-  const sum = revs.reduce((acc, r) => acc + Number(r.rating || 0), 0);
-  return { avg: (sum / revs.length).toFixed(1), count: revs.length };
+  return communityScore(getHotelReviews(hotelId));
 }
 
 // Panels: "My reviews", admin panel, feedback inbox (see assets/panels.js)
@@ -109,6 +109,8 @@ const panels = createPanels({
   openHotelModal: (h) => openHotelModal(h),
   currentMonth: () => currentMonth(),
   stayFor: (...a) => stayFor(...a),
+  unverifiedQueue: (...a) => unverifiedQueue(...a),
+  apiPost: (...a) => apiPost(...a),
   signIn: () => signInWithGoogle(),
   onClose: () => {
     // Returning from feedback/my-reviews: reopen the hotel the user came from.
@@ -151,6 +153,12 @@ async function apiPost(path, body) {
   return { ok: res.ok, status: res.status, data };
 }
 
+function authorBadgeHtml(r) {
+  return isAuthorVerified(r)
+    ? '<span class="author-badge verified" title="הכותב עבר אימות קהילתי">חבר קהילה מאומת ✓</span>'
+    : '<span class="author-badge unverified" title="הכותב טרם עבר אימות קהילתי; הביקורת אינה נכללת בציון הקהילה">ביקורת לא מאומתת</span>';
+}
+
 function verifiedBadgeHtml(stay) {
   if (!stay) return '';
   const how = stay.method === 'admin' ? 'אומת ע"י מנהל' : 'אומת במיקום המלון';
@@ -164,11 +172,12 @@ function reviewItemHtml(r, { showHotel = false } = {}) {
   const hotel = showHotel ? HOTELS.find((x) => Number(x.id) === Number(r.hotelId)) : null;
   const rating = Number(r.rating || 5);
   return `
-    <div class="review-item${stay ? ' verified' : ''}" data-rev-id="${escapeHtml(r.id || '')}">
+    <div class="review-item${stay ? ' verified' : ''}${isUnverifiedReview(r) ? ' unverified-author' : ''}" data-rev-id="${escapeHtml(r.id || '')}">
       ${hotel ? `<button type="button" class="link-btn rev-hotel" data-hotel-id="${hotel.id}">${escapeHtml(hotel.name)}</button>` : ''}
       <div class="review-head">
         <div class="review-who">
           <strong>${escapeHtml(r.author || 'חבר קהילה')}</strong>
+          ${authorBadgeHtml(r)}
           ${verifiedBadgeHtml(stay)}
         </div>
         <span class="stars">${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}</span>
@@ -188,7 +197,8 @@ function reviewItemHtml(r, { showHotel = false } = {}) {
           ${canReport ? `<button type="button" class="btn-report" data-rev-id="${escapeHtml(r.id)}" data-hotel-id="${Number(r.hotelId)}">דיווח</button>` : ''}
           ${
             cloud.isAdmin && r.id && r.userId && !isOwn
-              ? `<button type="button" class="btn-admin-stay" data-user-id="${escapeHtml(r.userId)}" data-hotel-id="${Number(r.hotelId)}" data-revoke="${stay ? '1' : ''}">${stay ? 'בטל אימות' : 'אמת שהייה'}</button>
+              ? `${isUnverifiedReview(r) ? `<button type="button" class="btn-admin-verify-member" data-user-id="${escapeHtml(r.userId)}">אמת משתמש</button>` : ''}
+                 <button type="button" class="btn-admin-stay" data-user-id="${escapeHtml(r.userId)}" data-hotel-id="${Number(r.hotelId)}" data-revoke="${stay ? '1' : ''}">${stay ? 'בטל אימות שהייה' : 'אמת שהייה'}</button>
                  <button type="button" class="btn-del-rev admin" data-rev-id="${escapeHtml(r.id)}">מחק (מנהל)</button>`
               : ''
           }
@@ -241,6 +251,19 @@ function wireReviewActions(container) {
       if (!ok) {
         alert(data.error || 'הפעולה נכשלה');
         btn.disabled = false;
+      }
+    };
+  });
+  container.querySelectorAll('.btn-admin-verify-member').forEach((btn) => {
+    btn.onclick = async () => {
+      if (!confirm('לאמת את המשתמש הזה כחבר קהילה? כל הביקורות שלו יסומנו כמאומתות וייכנסו לציון הקהילה.')) return;
+      btn.disabled = true;
+      const { ok, data } = await apiPost('/api/admin-verify-member', { userId: btn.dataset.userId });
+      if (!ok) {
+        alert(data.error || 'האימות נכשל');
+        btn.disabled = false;
+      } else {
+        btn.textContent = 'המשתמש אומת ✓';
       }
     };
   });
@@ -526,7 +549,7 @@ function render({ fitMap = false } = {}) {
   } else if (sort === 'google') {
     filtered.sort((a, b) => (googleRatings[b.id]?.rating || 0) - (googleRatings[a.id]?.rating || 0) || a.name.localeCompare(b.name, 'he'));
   } else if (sort === 'reviews') {
-    filtered.sort((a, b) => getHotelReviews(b.id).length - getHotelReviews(a.id).length || a.name.localeCompare(b.name, 'he'));
+    filtered.sort((a, b) => (getAvgRating(b.id)?.count || 0) - (getAvgRating(a.id)?.count || 0) || a.name.localeCompare(b.name, 'he'));
   } else {
     filtered.sort((a, b) => a.name.localeCompare(b.name, 'he'));
   }
@@ -679,12 +702,12 @@ function renderAuthBar() {
   const displayName = escapeHtml(cloud.user.displayName || cloud.user.email || 'חבר קהילה');
   const verifiedBadge = cloud.verified
     ? `<span class="auth-pill verified">חבר קהילה מאומת ✓</span>`
-    : `<button type="button" class="btn-verify-sm" id="openVerifyBtn">אימות קהילתי לכתיבת ביקורות</button>`;
+    : `<button type="button" class="btn-verify-sm" id="openVerifyBtn">אימות קהילתי (אופציונלי)</button>`;
 
   const actions = `
     <button type="button" class="btn-auth-ghost" data-act="mine">הביקורות שלי</button>
     <button type="button" class="btn-auth-ghost" data-act="feedback">✉️ פנייה</button>
-    ${cloud.isAdmin ? '<button type="button" class="btn-auth admin" data-act="admin">⚙️ ניהול</button>' : ''}
+    ${cloud.isAdmin ? `<button type="button" class="btn-auth admin" data-act="admin">⚙️ ניהול${unverifiedQueue(Object.values(reviewsByHotel).flat()).length ? ` (${unverifiedQueue(Object.values(reviewsByHotel).flat()).length} לא מאומתות)` : ''}</button>` : ''}
     <button type="button" class="btn-auth-ghost" data-act="signout">יציאה</button>`;
   bar.innerHTML = `
     <span class="user-name">${displayName}</span>
@@ -733,9 +756,11 @@ function openVerifyModal() {
   if (intentEl) {
     const hotel = pendingIntent?.hotelId ? HOTELS.find((x) => Number(x.id) === Number(pendingIntent.hotelId)) : activeModalHotel;
     intentEl.textContent = hotel
-      ? `אתם באמצע כתיבת ביקורת על ${hotel.name}. אחרי האימות הקצר נחזיר אתכם בדיוק לשם.`
-      : 'אחרי האימות הקצר תוכלו לכתוב ביקורות בכל המלונות.';
+      ? `אפשר לכתוב ביקורת על ${hotel.name} גם בלי אימות — היא תתפרסם מיד ותסומן ״ביקורת לא מאומתת״. אימות קהילתי הוא אופציונלי: הוא מסמן את הביקורות שלכם כמאומתות ומכניס אותן לציון הקהילה.`
+      : 'אפשר לכתוב ביקורות גם בלי אימות — הן יתפרסמו מיד ויסומנו ״ביקורת לא מאומתת״. אימות קהילתי הוא אופציונלי: הוא מסמן את הביקורות שלכם כמאומתות ומכניס אותן לציון הקהילה.';
   }
+  const codeDetails = document.getElementById('verifyCodeDetails');
+  if (codeDetails) codeDetails.open = false; // code is a shortcut, never the centerpiece
   document.getElementById('verifyInviteHint').textContent = cloud.gatekeeper.inviteHint;
   document.getElementById('verifyQuestionLabel').textContent = cloud.gatekeeper.screeningQuestion;
   document.getElementById('verifyError').textContent = '';
@@ -777,7 +802,7 @@ async function handleVerifySubmit(event) {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      errEl.textContent = `${data.error || 'האימות לא הצליח.'} בדקו שהקוד הועתק במלואו מהקבוצה הסגורה, בלי רווחים מיותרים, ונסו שוב. אם אין לכם קוד — אפשר לבקש אותו בקבוצת הזכאים הסגורה. הגלישה והקריאה באתר נשארות פתוחות בכל מקרה.`;
+      errEl.textContent = `${data.error || 'האימות לא הצליח.'} בדקו שהקוד הועתק במלואו מהקבוצה הסגורה, בלי רווחים מיותרים, ונסו שוב. אם אין לכם קוד — אפשר להמשיך בלי אימות ולכתוב ביקורת שתסומן כלא מאומתת, או לבקש קוד בקבוצת הזכאים הסגורה.`;
       return;
     }
 
@@ -793,7 +818,7 @@ async function handleVerifySubmit(event) {
     errEl.textContent = `שגיאת תקשורת באימות: ${err?.message || err}. בדקו חיבור ונסו שוב — לא נשמר שום דבר חלקי.`;
   } finally {
     btn.disabled = false;
-    btn.textContent = 'אישור והמשך לכתיבת הביקורת';
+    btn.textContent = 'אימות והמשך';
   }
 }
 
@@ -805,14 +830,15 @@ function reviewStepsHtml(currentStep, h) {
   };
   return `<ol class="steps" aria-label="שלבי כתיבת ביקורת">
     ${step(1, 'התחברות עם Google', 'כדי למנוע ספאם וביקורות מזויפות, וכדי שתוכלו לערוך או למחוק את הביקורת שלכם. נשמרים רק שם התצוגה ומזהה החשבון.')}
-    ${step(2, 'אימות קהילתי חד־פעמי', 'קוד הזמנה מהקבוצות הסגורות + שאלת סינון קצרה. לא מבקשים תעודת זהות, תעודת נכה או מידע רפואי — לעולם.')}
-    ${step(3, 'כתיבת הביקורת', `נחזיר אתכם בדיוק לכאן, למלון ${escapeHtml(h.name)}. הביקורת מתפרסמת מיד, בלי המתנה לאישור.`)}
+    ${step(2, 'כתיבת הביקורת — מיד', `נחזיר אתכם בדיוק לכאן, למלון ${escapeHtml(h.name)}. הביקורת מתפרסמת מיד, בלי המתנה לאישור.`)}
+    ${step(3, 'אימות קהילתי — אופציונלי', 'עם קוד הזמנה מהקבוצות הסגורות אפשר לאמת אוטומטית בכל רגע. ביקורות של חברים מאומתים מסומנות כמאומתות ורק הן נכללות בציון הקהילה; ביקורת בלי אימות מסומנת ״ביקורת לא מאומתת״ ואינה נכללת בציון. לא מבקשים תעודת זהות, תעודת נכה או מידע רפואי — לעולם.')}
   </ol>`;
 }
 
 function reviewRulesHtml() {
   return `<ul class="rules-list">
     <li>ביקורת אחת לכל משתמש לכל מלון. אפשר לערוך או למחוק אותה בכל עת ב״הביקורות שלי״.</li>
+    <li>ביקורת של חבר קהילה מאומת מסומנת ״חבר קהילה מאומת ✓״ ורק ביקורות כאלה נכללות בציון הקהילה. ביקורת בלי אימות קהילתי מתפרסמת מיד, מסומנת ״ביקורת לא מאומתת״, ואינה נכללת בציון. מנהלי האתר רואים ביקורות לא מאומתות בתור בדיקה ויכולים לפנות לכותב או להסיר ביקורת שמפרה את הכללים.</li>
     <li>תג ״✓ שהייה מאומתת״: המיקום נבדק ברגע הלחיצה על ״אני במלון עכשיו״ (עד כ־300 מטר מהמלון) או אושר ידנית על ידי מנהל. המיקום עצמו לא נשמר.</li>
     <li>ביקורת חשודה אפשר לדווח עליה, ומנהל הקהילה יכול להסיר ביקורות שמפרות את הכללים.</li>
     <li>נא לא לכתוב פרטים אישיים או רפואיים בביקורת.</li>
@@ -827,17 +853,6 @@ function buildReviewSectionHtml(h) {
         <p>גלישה וקריאת ביקורות פתוחות לכולם, בלי התחברות. כדי לכתוב ביקורת יש שלושה שלבים קצרים ושקופים:</p>
         ${reviewStepsHtml(1, h)}
         <button type="button" class="btn-primary" id="modalSignInBtn">שלב 1: התחברות עם Google — ואז חוזרים לכאן</button>
-        <details><summary style="cursor:pointer;font-weight:700;">כללי הביקורות בקצרה</summary>${reviewRulesHtml()}</details>
-      </div>
-    `;
-  }
-
-  if (cloud.enabled && cloud.user && !cloud.verified) {
-    return `
-      <div class="review-gate-box">
-        <h4>נשאר שלב אחד קצר לפני כתיבת הביקורת</h4>
-        ${reviewStepsHtml(2, h)}
-        <button type="button" class="btn-primary" id="modalVerifyBtn">שלב 2: אימות קהילתי קצר — ואז חוזרים לכאן</button>
         <details><summary style="cursor:pointer;font-weight:700;">כללי הביקורות בקצרה</summary>${reviewRulesHtml()}</details>
       </div>
     `;
@@ -863,6 +878,14 @@ function buildReviewSectionHtml(h) {
           ${cloud.enabled ? 'תתפרסם מיד ותהיה גלויה לקהילה' : 'מצב מקומי (נשמר בדפדפן שלך)'}
         </span>
       </div>
+      ${cloud.enabled && cloud.user && !cloud.verified ? `
+      <div class="unverified-notice">
+        הביקורת תתפרסם מיד ותסומן <strong>״ביקורת לא מאומתת״</strong>, ולא תיכלל בציון הקהילה (מאומתים בלבד).
+        מנהלי האתר יראו אותה בתור בדיקה ועשויים לפנות אליכם במייל של חשבון Google כדי לאמת אתכם.
+        <button type="button" class="link-btn" id="modalVerifyBtn">יש לי קוד הזמנה — אימות אוטומטי ומידי</button>
+      </div>` : ''}
+      ${cloud.enabled && cloud.user && cloud.verified ? `
+      <div class="verified-notice">אתם חברי קהילה מאומתים ✓ — הביקורת תסומן כמאומתת ותיכלל בציון הקהילה.</div>` : ''}
       <div>
         <span class="filters-label" id="starsLabel">הדירוג שלכם *</span>
         <div class="stars-input" id="starsInput" role="radiogroup" aria-labelledby="starsLabel">
@@ -962,7 +985,7 @@ function cardRatingHtml(hotelId) {
   const g = googleRatings[hotelId];
   const parts = [];
   if (community) {
-    parts.push(`<span class="r-community" title="דירוג קהילה">★ ${community.avg} <small>(${community.count})</small></span>`);
+    parts.push(`<span class="r-community" title="ציון הקהילה (מאומתים בלבד)">★ ${community.avg} <small>(${community.count})</small></span>`);
   }
   if (g && typeof g.rating === 'number') {
     parts.push(`<span class="r-google" title="דירוג Google (${Number(g.count || 0).toLocaleString('he-IL')} ביקורות)">G ${g.rating.toFixed(1)}</span>`);
@@ -1170,7 +1193,7 @@ function openHotelModal(h) {
     <section class="community-section">
       <div class="section-head">
         <h3>חוויות מהקהילה</h3>
-        ${communityRating ? `<span class="rating-chip community">★ ${communityRating.avg} · ${communityRating.count} ביקורות</span>` : ''}
+        ${communityRating ? `<span class="rating-chip community" title="רק ביקורות של חברי קהילה מאומתים נכללות בציון">★ ${communityRating.avg} · ציון הקהילה (מאומתים בלבד, ${communityRating.count})</span>` : ''}
       </div>
       ${checkinBlockHtml(h)}
       <div id="reviewsList" style="display:grid;gap:10px;">
@@ -1291,10 +1314,28 @@ function openHotelModal(h) {
             uploadedUrls.push(downloadUrl);
           }
 
+          // Contact profile for admins only (users/{uid} is readable by the
+          // owner and admins, unlike public review docs). Lets an admin
+          // email an unverified author to offer verification.
+          try {
+            await cloud.sdk.setDoc(
+              cloud.sdk.doc(cloud.db, 'users', cloud.user.uid),
+              {
+                displayName: cloud.user.displayName || '',
+                email: cloud.user.email || '',
+                updatedAt: cloud.sdk.serverTimestamp(),
+              },
+              { merge: true }
+            );
+          } catch (profileErr) {
+            console.warn('profile upsert failed', profileErr);
+          }
+
           await cloud.sdk.setDoc(cloud.sdk.doc(cloud.db, 'reviews', `${cloud.user.uid}_${Number(h.id)}`), {
             hotelId: Number(h.id),
             userId: cloud.user.uid,
             author,
+            authorVerified: Boolean(cloud.verified),
             rating: Number(selectedRating),
             text,
             stayMonth,
@@ -1312,6 +1353,7 @@ function openHotelModal(h) {
           all[h.id] = all[h.id] || [];
           all[h.id].unshift({
             author,
+            authorVerified: false,
             rating: selectedRating,
             text,
             stayMonth,
@@ -1572,6 +1614,13 @@ async function bootstrap() {
     if (e.target.id === 'verifyModal') closeVerify();
   };
   document.getElementById('verifyForm').addEventListener('submit', handleVerifySubmit);
+  const continueUnverifiedBtn = document.getElementById('continueUnverifiedBtn');
+  if (continueUnverifiedBtn) {
+    continueUnverifiedBtn.onclick = () => {
+      closeVerify();
+      if (activeModalHotel) maybeFocusPendingReview(activeModalHotel);
+    };
+  }
 
   const howModal = document.getElementById('howModal');
   const openHow = () => {

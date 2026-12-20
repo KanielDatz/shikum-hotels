@@ -24,7 +24,7 @@ function toDateText(ts) {
 }
 
 export function createPanels(deps) {
-  const { cloud, getHotels, getAllReviews, reviewItemHtml, wireReviewActions, escapeHtml, openHotelModal, currentMonth, signIn, onClose } = deps;
+  const { cloud, getHotels, getAllReviews, reviewItemHtml, wireReviewActions, escapeHtml, openHotelModal, currentMonth, signIn, onClose, unverifiedQueue } = deps;
 
   let current = null; // { kind: 'mine' | 'admin' | 'feedback', tab?, hotelId? }
   const modal = () => document.getElementById('panelModal');
@@ -243,7 +243,7 @@ export function createPanels(deps) {
   }
 
   // --------------------------------------------------------------------- Admin
-  function openAdmin(tab = 'feedback') {
+  function openAdmin(tab = 'unverified') {
     open('admin', 'פאנל ניהול', { tab });
     renderAdmin();
   }
@@ -254,7 +254,13 @@ export function createPanels(deps) {
       return;
     }
     const tab = current.tab;
-    const tabs = { feedback: 'פניות', reports: 'דיווחים', reviews: 'ביקורות' };
+    const pendingUnverified = unverifiedQueue ? unverifiedQueue(getAllReviews()).length : 0;
+    const tabs = {
+      unverified: `לא מאומתות${pendingUnverified ? ` (${pendingUnverified})` : ''}`,
+      feedback: 'פניות',
+      reports: 'דיווחים',
+      reviews: 'ביקורות',
+    };
     bodyEl().innerHTML = `
       <div class="panel-tabs">${Object.entries(tabs)
         .map(([k, v]) => `<button type="button" class="panel-tab ${k === tab ? 'active' : ''}" data-tab="${k}">${v}</button>`)
@@ -268,12 +274,53 @@ export function createPanels(deps) {
     });
     const target = document.getElementById('adminTabBody');
     try {
-      if (tab === 'feedback') await renderAdminFeedback(target);
+      if (tab === 'unverified') await renderAdminUnverified(target);
+      else if (tab === 'feedback') await renderAdminFeedback(target);
       else if (tab === 'reports') await renderAdminReports(target);
       else renderAdminReviews(target);
     } catch (err) {
       target.innerHTML = `<div class="panel-empty">שגיאה בטעינה: ${escapeHtml(err?.message || err)}</div>`;
     }
+  }
+
+  // Queue of reviews by unverified authors: published immediately, labeled,
+  // excluded from the community score. Admin inspects, may email the author
+  // (address lives in admin-readable users/{uid}, never on the public review),
+  // verify the user, or delete the review. No email-sending infra exists;
+  // this in-app queue + badge is the notification.
+  async function renderAdminUnverified(target) {
+    const queue = unverifiedQueue ? unverifiedQueue(getAllReviews()) : [];
+    const emails = {};
+    await Promise.all(
+      [...new Set(queue.map((r) => r.userId).filter(Boolean))].map(async (uid) => {
+        try {
+          const snap = await cloud.sdk.getDoc(cloud.sdk.doc(cloud.db, 'users', uid));
+          if (snap.exists() && snap.data()?.email) emails[uid] = snap.data().email;
+        } catch {
+          /* email is best-effort */
+        }
+      })
+    );
+    target.innerHTML = `
+      <div class="panel-sub">${queue.length} ביקורות של משתמשים לא מאומתים ממתינות לבדיקה. הן כבר מפורסמות ומסומנות ״ביקורת לא מאומתת״, ואינן נכללות בציון הקהילה.</div>
+      <div class="panel-list">${
+        queue.length
+          ? queue
+              .map(
+                (r) => `
+            <div class="report-group">
+              ${reviewItemHtml(r, { showHotel: true })}
+              ${
+                emails[r.userId]
+                  ? `<a class="link-btn" href="mailto:${escapeHtml(emails[r.userId])}?subject=${encodeURIComponent('אימות קהילתי — מפת מלונות הבראה')}">✉️ פנייה לכותב במייל (${escapeHtml(emails[r.userId])})</a>`
+                  : '<div class="panel-sub">אין כתובת מייל שמורה לכותב.</div>'
+              }
+            </div>`
+              )
+              .join('')
+          : '<div class="panel-empty">אין ביקורות לא מאומתות. 🎉</div>'
+      }</div>`;
+    wireReviewActions(target);
   }
 
   async function renderAdminFeedback(target) {
@@ -378,10 +425,10 @@ export function createPanels(deps) {
   function renderAdminReviews(target) {
     const onlyUnverified = Boolean(current.onlyUnverified);
     let reviews = getAllReviews();
-    const unverifiedCount = reviews.filter((r) => !deps.stayFor(r.userId, r.hotelId)).length;
-    if (onlyUnverified) reviews = reviews.filter((r) => !deps.stayFor(r.userId, r.hotelId));
+    const unverifiedCount = unverifiedQueue ? unverifiedQueue(reviews).length : 0;
+    if (onlyUnverified) reviews = unverifiedQueue ? unverifiedQueue(reviews) : reviews;
     target.innerHTML = `
-      <label class="panel-sub"><input type="checkbox" id="onlyUnverified" ${onlyUnverified ? 'checked' : ''} /> רק ביקורות לא מאומתות (${unverifiedCount})</label>
+      <label class="panel-sub"><input type="checkbox" id="onlyUnverified" ${onlyUnverified ? 'checked' : ''} /> רק ביקורות של משתמשים לא מאומתים (${unverifiedCount})</label>
       <div class="panel-list">${
         reviews.length ? reviews.map((r) => reviewItemHtml(r, { showHotel: true })).join('') : '<div class="panel-empty">אין ביקורות.</div>'
       }</div>`;
@@ -414,7 +461,7 @@ export function createPanels(deps) {
   function refresh() {
     if (!current) return;
     if (current.kind === 'mine' && !document.querySelector('#pBody .ed-text')) renderMine();
-    if (current.kind === 'admin' && current.tab === 'reviews') renderAdmin();
+    if (current.kind === 'admin' && (current.tab === 'reviews' || current.tab === 'unverified')) renderAdmin();
     if (current.kind === 'feedback' && !document.getElementById('fbMessage')?.value) renderFeedbackForm();
   }
 

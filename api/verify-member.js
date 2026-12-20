@@ -168,10 +168,27 @@ function createVerifyHandler({ getAdmin = getFirebaseAdmin, env = process.env } 
         { merge: true }
       );
 
+    // Reviews posted before verification were labeled unverified; now that
+    // the author is verified, flip them so they enter the community score.
+    try {
+      const snap = await db.collection("reviews").where("userId", "==", uid).get();
+      const batch = db.batch();
+      let updated = 0;
+      snap.forEach((doc) => {
+        if (doc.data().authorVerified !== true) {
+          batch.update(doc.ref, { authorVerified: true });
+          updated += 1;
+        }
+      });
+      if (updated) await batch.commit();
+    } catch (err) {
+      console.warn("review authorVerified flip failed", err);
+    }
+
     return res.status(200).json({
       verified: true,
       uid,
-      message: "האימות הקהילתי הושלם בהצלחה! כעת ניתן לפרסם ביקורות ותמונות.",
+      message: "האימות הקהילתי הושלם בהצלחה! הביקורות שלכם מסומנות כמאומתות ונכללות בציון הקהילה.",
     });
   };
 }
