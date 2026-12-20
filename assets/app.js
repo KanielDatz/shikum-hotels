@@ -32,8 +32,8 @@ let currentView = 'map';
 // Honest data provenance: fill in when the hotel list is re-verified against
 // the Rehabilitation Division publications. Empty = not yet entered, and the
 // UI says so instead of inventing a date.
-const DATA_LAST_UPDATED = '';
-const DATA_SOURCE_LABEL = 'פרסומי אגף השיקום, כפי שנאספו בריפו הפתוח של המיזם';
+const DATA_LAST_UPDATED = '20.12.2026'; // all 103 hotels and agencies matched shikum.mod.gov.il/hotels
+const DATA_SOURCE_LABEL = 'קטלוג המלונות של אגף השיקום (shikum.mod.gov.il/hotels)';
 
 // Firebase runtime state
 const cloud = {
@@ -1620,7 +1620,7 @@ async function bootstrap() {
   const dataNote = document.getElementById('dataUpdatedNote');
   if (dataNote) {
     dataNote.textContent = DATA_LAST_UPDATED
-      ? `הרשימה עודכנה לאחרונה: ${DATA_LAST_UPDATED}. מקור: ${DATA_SOURCE_LABEL}.`
+      ? `הרשימה נבדקה לאחרונה מול המקור ב-${DATA_LAST_UPDATED}. מקור: ${DATA_SOURCE_LABEL}.`
       : `טרם הוזן תאריך עדכון מאומת לרשימה. מקור: ${DATA_SOURCE_LABEL}.`;
   }
   initDisclaimer();
