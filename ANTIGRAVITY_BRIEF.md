@@ -17,7 +17,7 @@
 - `data/shikum_current_list.md` — טבלת המקור המלאה.
 - `firebase/firebase-config.example.js` — תבנית קונפיגורציה ל-Firebase.
 - `firebase/firestore.rules` — חוקי אבטחה מוכנים ל-Firestore (מחייבים משתמש מאומת לכתיבת ביקורת).
-- `firebase/storage.rules` — חוקי אבטחה ל-Firebase Storage (הגבלת תמונות עד 3MB למשתמש מחובר).
+- תמונות לביקורות נשמרות ב-Vercel Blob דרך `api/review-photo.js` (עד 3MB, חברים מאומתים בלבד).
 - `vercel.json` — קונפיגורציית פריסה ל-Vercel.
 
 ### 4. משימות מומלצות ל-Antigravity להרמה ל-Production
