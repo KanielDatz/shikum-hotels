@@ -13,14 +13,14 @@ service cloud.firestore {
     function isVerifiedMember() {
       return isSignedIn() &&
         exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-        userDoc().verified == true;
+        userDoc().get('verified', false) == true;
     }
 
     // מנהל = users/{uid}.role == "admin" (מוגדר ידנית ב-Firebase Console בלבד)
     function isAdmin() {
       return isSignedIn() &&
         exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-        userDoc().role == 'admin';
+        userDoc().get('role', '') == 'admin';
     }
 
     // תמונות: רק קבצים שהועלו ל-Firebase Storage (לא קישורים חיצוניים או javascript:)
