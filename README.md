@@ -10,10 +10,10 @@
 ## תכונות עיקריות
 - **מפה אינטראקטיבית של ישראל** (`Leaflet` + `MarkerCluster`) עם קידוד צבע לפי סוג אירוח וכפתורי סינון מהירים לפי סוגי זכאות ישירות על המפה.
 - **סינון מתקדם:** חיפוש חופשי, אזור, בסיס אירוח, כשרות גלאט, חברת תיירות (`אשת טורס` / `השטיח המעופף`), סוגי זכאות ומסנן "חדש להזמנות".
-- **ביקורות קהילה בזמן אמת (Firebase Auth + Firestore + Storage):**
+- **ביקורות קהילה בזמן אמת (Firebase Auth + Firestore):**
   - התחברות עם Google Sign-In.
   - **אימות קהילתי ללא איסוף PHI/תעודות (`/api/verify-member`):** קוד הזמנה קהילתי + שאלת סינון קהילתית המאומתים בשרת באמצעות Firebase Admin SDK (לעולם לא מבקשים ת"ז, תעודת נכה או מסמכים רפואיים). מנהלים מגדירים קוד לכל קהילה ורואים כמה הצטרפו מכל אחת ([`api/admin-codes.js`](./api/admin-codes.js)); לא נשמר באיזה קוד השתמש כל חבר.
-  - העלאת תמונות לביקורת כבויה כרגע, כי Firebase Storage לא הוגדר (דורש תוכנית בתשלום). להפעלה: הגדירו Storage, פרסמו את `firebase/storage.rules` ושנו את `PHOTO_UPLOADS` ל-`true` ב-`assets/app.js`.
+  - עד 4 תמונות דחוסות לכל ביקורת, נשמרות ב-Vercel Blob ([`api/review-photo.js`](./api/review-photo.js)). מופיע רק כשמוגדרים Blob ו-`FIREBASE_SERVICE_ACCOUNT`; אם ההעלאה נכשלת אפשר לפרסם בלי תמונות.
   - **Fallback אוטומטי ל-`localStorage`:** אם משתני Firebase טרם הוגדרו ב-Vercel, האתר ממשיך לעבוד חלק במצב תצוגה מקומי.
 
 - **ביקורות Google:** תמונות, דירוג, סיכום וקטעי ביקורות מ-Google Maps. ביקורות הקהילה מוצגות ראשונות. דירוג Google מוצג גם בכל כרטיס ברשימה.
@@ -31,14 +31,13 @@
 - [`api/google-ratings.js`](./api/google-ratings.js) — דירוג Google לכל המלונות. הדירוגים נשמרים ב-Firestore ל-30 יום (`server_cache/google_ratings`, דורש `FIREBASE_SERVICE_ACCOUNT`), כך ש-Deployment חדש לא מחפש אותם שוב. Preview אף פעם לא מחפש. [`api/verified-stays.js`](./api/verified-stays.js) — רשימת השהיות המאומתות שיש להן ביקורת, עבור התג הציבורי.
 - [`api/checkin.js`](./api/checkin.js) — אימות שהייה לפי מיקום. [`api/admin-verify-stay.js`](./api/admin-verify-stay.js) — אימות שהייה ידני ע"י מנהל.
 - [`assets/panels.js`](./assets/panels.js) — "הביקורות שלי", תיבת הפניות ופאנל הניהול.
-- [`firebase/`](./firebase/) — חוקי אבטחה ל-Firestore (`firestore.rules`), חוקי Storage (`storage.rules`) ו-`firebase.json`.
+- [`firebase/`](./firebase/) — חוקי אבטחה ל-Firestore (`firestore.rules`) ו-`firebase.json`.
 - [`vercel.json`](./vercel.json) — Security Headers והגדרות פריסה ל-Vercel.
 
 ## הגדרת Firebase + Vercel לפרודקשן
 1. **ב-Firebase Console:**
    - הפעילו **Authentication → Sign-in method → Google** והוסיפו את הדומיין `shikum-hotels.vercel.app` תחת *Authorized domains*.
    - צרו **Firestore Database** ופרסו את [`firebase/firestore.rules`](./firebase/firestore.rules).
-   - הפעילו **Firebase Storage** ופרסו את [`firebase/storage.rules`](./firebase/storage.rules).
    - צרו **Service Account** (Project Settings → Service Accounts → Generate new private key).
 2. **ב-Vercel Project Settings → Environment Variables** (ראו [`.env.example`](./.env.example)):
    - `VITE_FIREBASE_API_KEY`
@@ -49,6 +48,7 @@
    - `VITE_FIREBASE_APP_ID`
    - `FIREBASE_SERVICE_ACCOUNT` (מחרוזת ה-JSON של ה-Service Account או קידוד Base64 שלה)
    - `COMMUNITY_INVITE_CODE` (לא חובה: קוד כללי אחד. קודים לכל קהילה מגדירים בפאנל הניהול, בלשונית "קודים")
+   - תמונות בביקורות (לא חובה): בלשונית **Storage** של הפרויקט ב-Vercel צרו **Blob store** בגישת **Public** וחברו אותו לפרויקט. המשתנים נוספים אוטומטית.
    - `GOOGLE_PLACES_API_KEY` (הפעילו "Places API (New)" והגבילו את המפתח ל-API הזה בלבד, ללא הגבלת אתרים)
    - אם מלון מזוהה לא נכון, הוסיפו ב-`data/hotels.json` את `googlePlaceId` שלו.
 3. **הגדרת מנהלים:** ב-Firestore, במסמך `users/{uid}` של המשתמש, הוסיפו שדה `role` מסוג string עם הערך `admin` (ה-uid מופיע ב-Authentication → Users). רק מה-Console אפשר להגדיר מנהל; משתמשים לא יכולים לשנות את השדה הזה בעצמם.

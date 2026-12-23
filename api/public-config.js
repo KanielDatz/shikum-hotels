@@ -21,6 +21,8 @@ function readPublicConfig(env = process.env) {
   return {
     configured,
     firebase: configured ? firebase : null,
+    // /api/review-photo needs both a Vercel Blob store and Firebase Admin
+    photoUploads: Boolean((env.BLOB_READ_WRITE_TOKEN || env.BLOB_STORE_ID) && env.FIREBASE_SERVICE_ACCOUNT),
     gatekeeper: {
       inviteHint:
         env.COMMUNITY_INVITE_HINT ||
