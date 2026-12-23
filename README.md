@@ -28,7 +28,7 @@
 - [`api/verify-member.js`](./api/verify-member.js) — Vercel Serverless Function לאימות קהילתי (Gatekeeper) וכתיבת `verified: true` ב-Firestore באמצעות Firebase Admin SDK.
 - [`api/external-reviews.js`](./api/external-reviews.js) — דירוג, ביקורות ותמונות מ-Google Places API (New) לכל מלון (`?id=`), עם Cache של חודש ב-CDN (כל Deployment מתחיל Cache חדש).
 - [`api/place-photo.js`](./api/place-photo.js) — מפנה לתמונת Google בלי לחשוף את מפתח ה-API.
-- [`api/google-ratings.js`](./api/google-ratings.js) — דירוג Google לכל המלונות, עם Cache של חודש. [`api/verified-stays.js`](./api/verified-stays.js) — רשימת השהיות המאומתות שיש להן ביקורת, עבור התג הציבורי.
+- [`api/google-ratings.js`](./api/google-ratings.js) — דירוג Google לכל המלונות. הדירוגים נשמרים ב-Firestore ל-30 יום (`server_cache/google_ratings`, דורש `FIREBASE_SERVICE_ACCOUNT`), כך ש-Deployment חדש לא מחפש אותם שוב. Preview אף פעם לא מחפש. [`api/verified-stays.js`](./api/verified-stays.js) — רשימת השהיות המאומתות שיש להן ביקורת, עבור התג הציבורי.
 - [`api/checkin.js`](./api/checkin.js) — אימות שהייה לפי מיקום. [`api/admin-verify-stay.js`](./api/admin-verify-stay.js) — אימות שהייה ידני ע"י מנהל.
 - [`assets/panels.js`](./assets/panels.js) — "הביקורות שלי", תיבת הפניות ופאנל הניהול.
 - [`firebase/`](./firebase/) — חוקי אבטחה ל-Firestore (`firestore.rules`), חוקי Storage (`storage.rules`) ו-`firebase.json`.
