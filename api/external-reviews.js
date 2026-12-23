@@ -7,6 +7,8 @@
  * source to a search link; the endpoint itself still answers 200.
  */
 
+const { rejectUnknownParams } = require("./_lib/http");
+
 // A month: keeps Places API calls (and cost) within the monthly free tier.
 const CACHE_HEADER = "public, s-maxage=2592000, stale-while-revalidate=2592000";
 // Used when no source returned real data (missing key, upstream error, quota): retry after 10 minutes.
@@ -70,12 +72,12 @@ async function getJson(fetchImpl, url, opts) {
   return r.json();
 }
 
-// Upstream error text for diagnostics, with anything key-like removed.
-function safeDetail(err) {
-  return String((err && err.message) || "")
-    .replace(/AIza[0-9A-Za-z_-]{10,}/g, "[key]")
-    .replace(/key=[^&\s]+/gi, "key=[key]")
-    .slice(0, 300);
+// Coarse public reason. The full upstream text (project number, key hints) stays in the server log.
+function publicReason(err) {
+  const status = err && err.status;
+  if (status === 429) return "quota";
+  if (status === 401 || status === 403 || /api key/i.test(String(err && err.message))) return "key_rejected";
+  return "unavailable";
 }
 
 function normalizeGooglePlace(place, fallbackUrl) {
@@ -149,16 +151,12 @@ async function fetchGoogle({ hotel, key, fetchImpl, fallbackUrl }) {
     return normalizeGooglePlace(place, fallbackUrl);
   } catch (err) {
     console.warn("Google Places error:", err && err.message);
-    return { status: "error", url: fallbackUrl, detail: safeDetail(err) };
+    return { status: "error", url: fallbackUrl, reason: publicReason(err) };
   }
 }
 
 function cleanKey(value) {
   return String(value || "").trim().replace(/^["']+|["']+$/g, "").trim();
-}
-
-function keyFingerprint(key) {
-  return `key length ${key.length}, starts with AIza: ${key.startsWith("AIza") ? "yes" : "no"}`;
 }
 
 function createExternalReviewsHandler({ env = process.env, fetchImpl = globalThis.fetch, hotels } = {}) {
@@ -170,6 +168,7 @@ function createExternalReviewsHandler({ env = process.env, fetchImpl = globalThi
       res.setHeader("Allow", "GET");
       return res.status(405).json({ error: "Method not allowed" });
     }
+    if (rejectUnknownParams(req, res, ["id"])) return;
     const id = String((req.query && req.query.id) || "");
     if (!/^\d{1,5}$/.test(id)) return res.status(400).json({ error: "Invalid hotel id" });
     const hotel = byId.get(id);
@@ -177,8 +176,7 @@ function createExternalReviewsHandler({ env = process.env, fetchImpl = globalThi
 
     const links = searchLinks(hotel);
     const googleKey = cleanKey(env.GOOGLE_PLACES_API_KEY);
-    let google = await fetchGoogle({ hotel, key: googleKey, fetchImpl, fallbackUrl: links.google });
-    if (google.status === "error") google = { ...google, detail: `${google.detail} (${keyFingerprint(googleKey)})` };
+    const google = await fetchGoogle({ hotel, key: googleKey, fetchImpl, fallbackUrl: links.google });
 
     res.setHeader("Cache-Control", google.status === "ok" ? CACHE_HEADER : SHORT_CACHE_HEADER);
     return res.status(200).json({ hotelId: hotel.id, google });
@@ -191,3 +189,4 @@ module.exports.createExternalReviewsHandler = createExternalReviewsHandler;
 module.exports.buildSearchQuery = buildSearchQuery;
 module.exports.lookupGooglePlace = lookupGooglePlace;
 module.exports.cleanKey = cleanKey;
+module.exports.withTimeout = withTimeout;

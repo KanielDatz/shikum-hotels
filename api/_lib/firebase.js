@@ -38,7 +38,7 @@ function parseBody(req) {
 
 /**
  * Resolves the caller from the Authorization header and loads users/{uid}.
- * Returns { admin, db, uid, user } or sends the error response and returns null.
+ * Returns { admin, db, uid, user, decoded } or sends the error response and returns null.
  */
 async function authenticate(req, res, getAdmin, env) {
   const header = (req.headers && (req.headers.authorization || req.headers.Authorization)) || "";
@@ -64,7 +64,7 @@ async function authenticate(req, res, getAdmin, env) {
   const db = admin.firestore();
   const snap = await db.collection("users").doc(decoded.uid).get();
   const user = snap.exists ? snap.data() || {} : {};
-  return { admin, db, uid: decoded.uid, user };
+  return { admin, db, uid: decoded.uid, user, decoded };
 }
 
 function serverTimestamp(admin) {

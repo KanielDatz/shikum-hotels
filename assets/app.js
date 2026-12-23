@@ -19,7 +19,9 @@ let HOTELS = [];
 let reviewsByHotel = {};
 let activeModalHotel = null;
 let googleRatings = {}; // hotelId -> { rating, count } from /api/google-ratings
-let stays = {}; // `${userId}_${hotelId}` -> { method } from Firestore `stays`
+let stays = {}; // `${userId}_${hotelId}` -> { method }, merged by recomputeStays()
+let publicStays = {}; // from /api/verified-stays: only stays that have a published review
+let liveStays = {}; // from Firestore: the signed-in user's own stays, or all of them for admins
 let selectedEntitlement = '';
 // Where the user was headed when a login/verification gate appeared, so we can
 // return them there instead of dropping them back on the homepage.
@@ -50,6 +52,8 @@ const cloud = {
   },
   unsubscribeReviews: null,
   unsubscribeUser: null,
+  unsubscribeStays: null,
+  staysScope: '',
   sdk: null,
 };
 
@@ -111,17 +115,81 @@ const panels = createPanels({
   stayFor: (...a) => stayFor(...a),
   signIn: () => signInWithGoogle(),
   onClose: () => {
-    // Returning from feedback/my-reviews: reopen the hotel the user came from.
-    if (pendingIntent?.type === 'feedback' && pendingIntent.hotelId) {
-      const h = HOTELS.find((x) => Number(x.id) === Number(pendingIntent.hotelId));
-      pendingIntent = null;
-      if (h) openHotelModal(h);
-    }
+    // Returning from any panel: reopen the hotel the user came from.
+    if (pendingIntent?.type === 'feedback') pendingIntent = null;
+    if (activeModalHotel) openHotelModal(activeModalHotel);
   },
 });
 
 function stayFor(userId, hotelId) {
   return userId ? stays[`${userId}_${hotelId}`] || null : null;
+}
+
+function recomputeStays() {
+  const uid = cloud.user?.uid;
+  // Live data wins over the cached public list for the records it covers.
+  const base = cloud.isAdmin ? {} : Object.fromEntries(Object.entries(publicStays).filter(([id]) => !uid || !id.startsWith(`${uid}_`)));
+  stays = { ...base, ...liveStays };
+  panels.refresh();
+  refreshOpenHotel();
+}
+
+async function loadPublicStays() {
+  try {
+    const res = await fetch('/api/verified-stays');
+    if (!res.ok) return;
+    const data = await res.json();
+    publicStays = Object.fromEntries(Object.entries(data.stays || {}).map(([id, method]) => [id, { method }]));
+    recomputeStays();
+  } catch {
+    /* badges are optional */
+  }
+}
+
+/** (Re)subscribes to the stays this user may read. `stays` is private in the Firestore rules. */
+function watchStays() {
+  const scope = cloud.user ? (cloud.isAdmin ? 'admin' : cloud.user.uid) : '';
+  if (cloud.staysScope === scope) return;
+  cloud.staysScope = scope;
+  cloud.unsubscribeStays?.();
+  cloud.unsubscribeStays = null;
+  liveStays = {};
+  recomputeStays();
+  if (!scope) return;
+  const { collection, query, where, onSnapshot } = cloud.sdk;
+  const all = collection(cloud.db, 'stays');
+  cloud.unsubscribeStays = onSnapshot(
+    cloud.isAdmin ? all : query(all, where('userId', '==', cloud.user.uid)),
+    (snap) => {
+      const next = {};
+      snap.forEach((d) => {
+        next[d.id] = d.data();
+      });
+      liveStays = next;
+      recomputeStays();
+    },
+    (err) => console.warn('Firestore stays listener error:', err)
+  );
+}
+
+/** Re-renders the open hotel card after live data changed, unless a panel covers it. */
+function refreshOpenHotel() {
+  if (!activeModalHotel) return;
+  if (!document.getElementById('hotelModal').classList.contains('open')) return;
+  if (document.getElementById('panelModal').classList.contains('open')) return;
+  openHotelModal(activeModalHotel);
+}
+
+/** Review photos are Firebase Storage https links, or data:image URLs in local preview mode. */
+function safePhotoSrc(src) {
+  if (/^data:image\/(jpeg|png|webp);base64,/i.test(src || '')) return src;
+  return safeUrl(src);
+}
+
+/** Best effort: removes a deleted review's photos from Storage so their links stop working. */
+async function deleteReviewPhotos(urls) {
+  const { ref, deleteObject } = cloud.sdk;
+  await Promise.allSettled((urls || []).map(async (url) => deleteObject(ref(cloud.storage, url))));
 }
 
 function currentMonth() {
@@ -136,12 +204,17 @@ function formatStayMonth(ym) {
 
 /** POST to one of our /api endpoints with the signed-in user's Firebase ID token. */
 async function apiPost(path, body) {
-  const token = await cloud.user.getIdToken();
-  const res = await fetch(path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify(body),
-  });
+  let res;
+  try {
+    const token = await cloud.user.getIdToken();
+    res = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    return { ok: false, status: 0, data: { error: 'אין חיבור לשרת. בדקו את הרשת ונסו שוב.' } };
+  }
   let data = {};
   try {
     data = await res.json();
@@ -177,7 +250,9 @@ function reviewItemHtml(r, { showHotel = false } = {}) {
       ${
         r.photos && r.photos.length
           ? `<div class="review-photos">${r.photos
-              .map((src) => `<img src="${escapeHtml(safeUrl(src) || src)}" alt="" onclick="window.open(this.src)" />`)
+              .map(safePhotoSrc)
+              .filter(Boolean)
+              .map((src, i) => `<button type="button" class="review-photo" aria-label="הגדלת תמונה ${i + 1}"><img src="${escapeHtml(src)}" alt="תמונה ${i + 1} מהביקורת" loading="lazy" /></button>`)
               .join('')}</div>`
           : ''
       }
@@ -200,12 +275,17 @@ function reviewItemHtml(r, { showHotel = false } = {}) {
 
 /** Wires delete / report / admin buttons inside a container of review items. */
 function wireReviewActions(container) {
+  container.querySelectorAll('.review-photo').forEach((btn) => {
+    btn.onclick = () => window.open(btn.querySelector('img').src, '_blank', 'noopener');
+  });
   container.querySelectorAll('.btn-del-rev').forEach((btn) => {
     btn.onclick = async () => {
       const admin = btn.classList.contains('admin');
       if (!confirm(admin ? 'למחוק את הביקורת לצמיתות (פעולת מנהל)?' : 'למחוק את הביקורת שלך?')) return;
+      const review = Object.values(reviewsByHotel).flat().find((r) => r.id === btn.dataset.revId);
       try {
         await cloud.sdk.deleteDoc(cloud.sdk.doc(cloud.db, 'reviews', btn.dataset.revId));
+        if (review && review.userId === cloud.user?.uid) await deleteReviewPhotos(review.photos);
       } catch (err) {
         alert(`לא ניתן למחוק את הביקורת: ${err?.message || err}`);
       }
@@ -338,8 +418,9 @@ async function shareLink({ title, text, url }) {
     try {
       await navigator.share({ title, text, url });
       return;
-    } catch {
-      /* user cancelled or share failed: fall through to WhatsApp */
+    } catch (err) {
+      if (err?.name === 'AbortError') return; // the user closed the share sheet
+      /* sharing failed: fall through to WhatsApp */
     }
   }
   window.open(`https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`, '_blank', 'noopener');
@@ -719,7 +800,8 @@ async function signInWithGoogle() {
   try {
     await cloud.sdk.signInWithPopup(cloud.auth, provider);
   } catch (err) {
-    if (err?.code === 'auth/popup-blocked' || err?.code === 'auth/cancelled-popup-request') {
+    if (err?.code === 'auth/popup-closed-by-user' || err?.code === 'auth/cancelled-popup-request') return;
+    if (err?.code === 'auth/popup-blocked') {
       await cloud.sdk.signInWithRedirect(cloud.auth, provider);
     } else {
       alert(`שגיאה בהתחברות עם Google: ${err?.message || err}`);
@@ -870,7 +952,7 @@ function buildReviewSectionHtml(h) {
         </div>
       </div>
       <label class="field-label">שם או כינוי (אופציונלי)
-        <input type="text" id="revAuthor" placeholder="איך יופיע שמכם ליד הביקורת" value="${escapeHtml(defaultAuthor)}" />
+        <input type="text" id="revAuthor" maxlength="80" placeholder="איך יופיע שמכם ליד הביקורת" value="${escapeHtml(defaultAuthor.slice(0, 80))}" />
       </label>
       <label class="field-label">מתי שהיתם במלון? *
         <input type="month" id="revStayMonth" min="2015-01" max="${currentMonth()}" required />
@@ -1010,7 +1092,12 @@ function renderExternalHero(h, google) {
     </div>`;
   hero.hidden = false;
   hero.querySelectorAll('img').forEach((img) => {
-    img.onerror = () => img.closest('figure').remove();
+    img.onerror = () => {
+      // Google photo links expire; ask once for a fresh one before giving up.
+      if (img.dataset.retried) return img.closest('figure').remove();
+      img.dataset.retried = '1';
+      img.src = `${img.src}&retry=1`;
+    };
   });
 }
 
@@ -1050,9 +1137,26 @@ async function loadExternalReviews(h) {
   renderExternal(h, data);
 }
 
+const HOME_TITLE = document.title;
+const canonicalEl = document.querySelector('link[rel="canonical"]');
+const HOME_CANONICAL = canonicalEl?.href || '';
+
+function setPageMeta(h) {
+  document.title = h ? `${h.name} — מפת מלונות הבראה` : HOME_TITLE;
+  if (canonicalEl) canonicalEl.href = h ? `${HOME_CANONICAL}?hotel=${h.id}` : HOME_CANONICAL;
+}
+
 function openHotelModal(h) {
   activeModalHotel = h;
+  setPageMeta(h);
   const modal = document.getElementById('hotelModal');
+  const scroller = modal.querySelector('.modal-body');
+  // Live updates re-render the open card. Keep an open review form as is
+  // (text, stars, chosen photos, upload in progress) and the scroll position.
+  const sameHotel = document.getElementById('mBody').dataset.hotelId === String(h.id);
+  const openForm = sameHotel ? document.querySelector('#mBody #writeReviewDetails[open]') : null;
+  const focused = openForm?.contains(document.activeElement) ? document.activeElement : null;
+  const scrollTop = sameHotel ? scroller.scrollTop : 0;
   document.getElementById('mTitle').textContent = h.name;
   document.getElementById('mSub').textContent = `${h.regionRaw} • חברת תיירות: ${h.agency}`;
 
@@ -1114,8 +1218,9 @@ function openHotelModal(h) {
     `
     : '';
 
-  const accessEntries = accessibilityEntries(h);
+  const accessEntries = accessibilityEntries(h).filter((e) => e.known);
   const body = document.getElementById('mBody');
+  body.dataset.hotelId = String(h.id);
   body.innerHTML = `
     ${photoBlock}
     ${contactBlock}
@@ -1127,44 +1232,6 @@ function openHotelModal(h) {
       <div class="key-fact"><b>סוגי זכאות</b><span>${(h.entitlements || []).map((e) => escapeHtml(e)).join(' • ')}</span></div>
       ${h.kosherGlatt ? '<div class="key-fact"><b>כשרות</b><span>גלאט</span></div>' : ''}
       ${h.isNew ? '<div class="key-fact"><b>סטטוס</b><span>חדש להזמנות</span></div>' : ''}
-    </div>
-
-    <section class="access-box" aria-label="מידע נגישות">
-      <h3>♿ נגישות</h3>
-      <ul class="access-grid">
-        ${accessEntries.map((e) => `<li>${escapeHtml(e.label)}: <strong>${escapeHtml(e.text)}</strong></li>`).join('')}
-      </ul>
-      <p style="margin:8px 0 0;font-size:14px;color:var(--muted);">״טרם נאסף״ אומר שעדיין אין לנו מידע מאומת — לא שהמלון לא נגיש. כדאי לוודא מראש מול המלון וחברת התיירות, ונשמח שתשתפו בביקורת או בפנייה מה שידוע לכם.</p>
-    </section>
-
-    <div style="font-size:16px;line-height:1.65;">${escapeHtml(h.shortDesc)}</div>
-
-    <div class="entitlement-box">
-      <h3>מה הזכאות כוללת ואיך מזמינים</h3>
-      <div style="font-size:15.5px;line-height:1.65;">
-        <strong>בסיס אירוח:</strong> ${escapeHtml(h.boardRaw)}<br/>
-        <strong>סוגי זכאות מאושרים:</strong> ${(h.entitlements || []).map((e) => escapeHtml(e)).join(' • ')}<br/>
-        <strong>הזמנה דרך:</strong> ${escapeHtml(h.agency)} — ההזמנה נעשית מול חברת התיירות, אחרי וידוא זכאות מול אגף השיקום. באתר הזה לא מזמינים ולא משלמים.
-        ${h.notes ? `<br/><strong>הערות:</strong> ${escapeHtml(h.notes)}` : ''}
-      </div>
-    </div>
-
-    ${onlineSummaryBlock}
-
-    <div class="pros-cons">
-      <div class="pc-box">
-        <h4 style="color:#065f46;">יתרונות בולטים</h4>
-        <ul>${(h.pros || []).map((p) => `<li>${escapeHtml(p)}</li>`).join('')}</ul>
-      </div>
-      <div class="pc-box">
-        <h4 style="color:#b91c1c;">נקודות לשים לב</h4>
-        <ul>${(h.cons || []).map((c) => `<li>${escapeHtml(c)}</li>`).join('')}</ul>
-      </div>
-    </div>
-
-    <div class="share-row">
-      <button type="button" class="btn-share-hotel" id="shareHotelBtn">↗ שיתוף המלון ב־WhatsApp</button>
-      <button type="button" class="btn-copy-link" id="copyHotelBtn">העתקת קישור למלון</button>
     </div>
 
     <section class="community-section">
@@ -1192,6 +1259,40 @@ function openHotelModal(h) {
       </div>
       <div class="ext-strip" id="extStrip">${externalSkeletonHtml()}</div>
     </section>
+
+    <section class="access-box" aria-label="מידע נגישות">
+      <h3>♿ נגישות</h3>
+      ${accessEntries.length ? `<ul class="access-grid">${accessEntries.map((e) => `<li>${escapeHtml(e.label)}: <strong>${escapeHtml(e.text)}</strong></li>`).join('')}</ul>` : ''}
+      <p style="margin:0;font-size:14px;color:var(--muted);">${accessEntries.length ? 'פרטים שלא מופיעים כאן טרם נאספו.' : 'עדיין לא אספנו מידע נגישות מאומת על המלון הזה. זה לא אומר שהוא לא נגיש.'} כדאי לוודא מראש מול המלון וחברת התיירות.</p>
+    </section>
+
+    <div style="font-size:16px;line-height:1.65;">${escapeHtml(h.shortDesc)}</div>
+
+    <div class="entitlement-box">
+      <h3>איך מזמינים</h3>
+      <div style="font-size:15.5px;line-height:1.65;">
+        <strong>הזמנה דרך:</strong> ${escapeHtml(h.agency)} — ההזמנה נעשית מול חברת התיירות, אחרי וידוא זכאות מול אגף השיקום. באתר הזה לא מזמינים ולא משלמים.
+        ${h.notes ? `<br/><strong>הערות:</strong> ${escapeHtml(h.notes)}` : ''}
+      </div>
+    </div>
+
+    ${onlineSummaryBlock}
+
+    <div class="pros-cons">
+      <div class="pc-box">
+        <h4 style="color:#065f46;">יתרונות בולטים</h4>
+        <ul>${(h.pros || []).map((p) => `<li>${escapeHtml(p)}</li>`).join('')}</ul>
+      </div>
+      <div class="pc-box">
+        <h4 style="color:#b91c1c;">נקודות לשים לב</h4>
+        <ul>${(h.cons || []).map((c) => `<li>${escapeHtml(c)}</li>`).join('')}</ul>
+      </div>
+    </div>
+
+    <div class="share-row">
+      <button type="button" class="btn-share-hotel" id="shareHotelBtn">↗ שיתוף המלון ב־WhatsApp</button>
+      <button type="button" class="btn-copy-link" id="copyHotelBtn">העתקת קישור למלון</button>
+    </div>
 
     <button type="button" class="link-btn report-inaccuracy" id="reportInaccuracyBtn">✉️ מצאתם מידע שגוי על המלון? כתבו לנו</button>
 
@@ -1276,9 +1377,9 @@ function openHotelModal(h) {
       submitBtn.disabled = true;
       submitBtn.textContent = 'מעלה ביקורת...';
 
+      const uploadedUrls = [];
       try {
         if (cloud.enabled) {
-          const uploadedUrls = [];
           for (let i = 0; i < files.length; i++) {
             const { blob } = await compressImageToBlob(files[i]);
             if (blob.size >= 3 * 1024 * 1024) {
@@ -1321,9 +1422,11 @@ function openHotelModal(h) {
           saveLocalReviews(all);
           reviewsByHotel = all;
           render();
+          body.querySelector('#writeReviewDetails')?.remove();
           openHotelModal(h);
         }
       } catch (err) {
+        if (uploadedUrls.length) deleteReviewPhotos(uploadedUrls);
         const errEl2 = body.querySelector('#revError');
         if (errEl2) errEl2.textContent = `הביקורת לא פורסמה: ${err?.message || err}. הטקסט שלכם נשאר כאן — אפשר לנסות שוב.`;
         else alert(`שגיאה בפרסום הביקורת: ${err?.message || err}`);
@@ -1334,12 +1437,17 @@ function openHotelModal(h) {
     };
   }
 
+  const newForm = body.querySelector('#writeReviewDetails');
+  if (openForm && newForm) newForm.replaceWith(openForm);
+
   const wasOpen = modal.classList.contains('open');
-  if (!wasOpen) lastFocusedEl = document.activeElement;
+  if (!wasOpen && !sameHotel) lastFocusedEl = document.activeElement;
   modal.classList.add('open');
   syncUrl({ push: !wasOpen });
   if (!wasOpen) document.getElementById('closeModal').focus();
   loadExternalReviews(h);
+  scroller.scrollTop = scrollTop;
+  if (focused?.isConnected) focused.focus({ preventScroll: true });
   maybeFocusPendingReview(h);
 }
 
@@ -1354,11 +1462,17 @@ function maybeFocusPendingReview(h) {
   setTimeout(() => document.getElementById('revText')?.focus(), 350);
 }
 
+function forgetOpenHotel() {
+  activeModalHotel = null;
+  delete document.getElementById('mBody').dataset.hotelId;
+  setPageMeta(null);
+}
+
 function closeHotelModal() {
   const modal = document.getElementById('hotelModal');
   if (!modal.classList.contains('open')) return;
   modal.classList.remove('open');
-  activeModalHotel = null;
+  forgetOpenHotel();
   syncUrl();
   if (lastFocusedEl && document.contains(lastFocusedEl)) lastFocusedEl.focus();
 }
@@ -1430,31 +1544,14 @@ async function initFirebaseIfConfigured() {
         reviewsByHotel = grouped;
         render();
         panels.refresh();
-        if (activeModalHotel && document.getElementById('hotelModal').classList.contains('open') && !document.getElementById('panelModal').classList.contains('open')) {
-          openHotelModal(activeModalHotel);
-        }
+        refreshOpenHotel();
       },
       (err) => {
         console.warn('Firestore reviews listener error:', err);
       }
     );
 
-    // Verified stays (written only by the server)
-    fsMod.onSnapshot(
-      fsMod.collection(cloud.db, 'stays'),
-      (snap) => {
-        const next = {};
-        snap.forEach((d) => {
-          next[d.id] = d.data();
-        });
-        stays = next;
-        if (activeModalHotel && document.getElementById('hotelModal').classList.contains('open') && !document.getElementById('panelModal').classList.contains('open')) {
-          openHotelModal(activeModalHotel);
-        }
-        panels.refresh();
-      },
-      (err) => console.warn('Firestore stays listener error:', err)
-    );
+    loadPublicStays();
 
     // Watch Auth + verified member status in users/{uid}
     authMod.onAuthStateChanged(cloud.auth, (user) => {
@@ -1473,11 +1570,10 @@ async function initFirebaseIfConfigured() {
           (docSnap) => {
             cloud.verified = Boolean(docSnap.exists() && docSnap.data()?.verified === true);
             cloud.isAdmin = Boolean(docSnap.exists() && docSnap.data()?.role === 'admin');
+            watchStays();
             renderAuthBar();
             panels.refresh();
-            if (activeModalHotel && document.getElementById('hotelModal').classList.contains('open') && !document.getElementById('panelModal').classList.contains('open')) {
-              openHotelModal(activeModalHotel);
-            }
+            refreshOpenHotel();
           },
           () => {
             cloud.verified = false;
@@ -1485,10 +1581,9 @@ async function initFirebaseIfConfigured() {
           }
         );
       }
+      watchStays();
       renderAuthBar();
-      if (activeModalHotel && document.getElementById('hotelModal').classList.contains('open') && !document.getElementById('panelModal').classList.contains('open')) {
-        openHotelModal(activeModalHotel);
-      }
+      refreshOpenHotel();
     });
 
     renderAuthBar();
@@ -1540,6 +1635,7 @@ function setView(view, { sync = true } = {}) {
   currentView = view === 'list' ? 'list' : 'map';
   document.body.classList.toggle('view-map', currentView === 'map');
   document.body.classList.toggle('view-list', currentView === 'list');
+  if (sync) window.scrollTo(0, 0);
   document.getElementById('viewListBtn')?.setAttribute('aria-pressed', String(currentView === 'list'));
   document.getElementById('viewMapBtn')?.setAttribute('aria-pressed', String(currentView === 'map'));
   if (sync) syncUrl();
@@ -1596,6 +1692,24 @@ async function bootstrap() {
     });
   document.getElementById('clearFiltersBtn').onclick = clearFilters;
 
+  // Keep Tab inside the top dialog.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const dialog = ['verifyModal', 'howModal', 'panelModal', 'hotelModal']
+      .map((id) => document.getElementById(id))
+      .find((m) => m.classList.contains('open'));
+    if (!dialog) return;
+    const items = [...dialog.querySelectorAll('a[href], button:not(:disabled), input:not(:disabled), select, textarea, summary')].filter((el) => el.offsetParent);
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    const inside = dialog.contains(document.activeElement);
+    if (e.shiftKey ? !inside || document.activeElement === first : !inside || document.activeElement === last) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus();
+    }
+  });
+
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     if (document.getElementById('verifyModal').classList.contains('open')) closeVerify();
@@ -1607,14 +1721,17 @@ async function bootstrap() {
 
   window.addEventListener('popstate', () => {
     const hotelId = applyUrlParams();
+    const h = hotelId ? HOTELS.find((x) => String(x.id) === String(hotelId)) : null;
+    panels.dismiss();
+    // Settle the hotel before render(): it syncs the URL from this state.
+    if (h) activeModalHotel = h;
+    else {
+      document.getElementById('hotelModal').classList.remove('open');
+      forgetOpenHotel();
+    }
     populateEntitlementFilters();
     render({ fitMap: true });
-    const h = hotelId ? HOTELS.find((x) => String(x.id) === String(hotelId)) : null;
     if (h) openHotelModal(h);
-    else if (activeModalHotel) {
-      document.getElementById('hotelModal').classList.remove('open');
-      activeModalHotel = null;
-    }
   });
 
   const dataNote = document.getElementById('dataUpdatedNote');

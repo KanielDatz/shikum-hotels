@@ -42,9 +42,9 @@
     }
   }
   </script>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" integrity="sha256-YU3qCpj/P06tdPBJGPax0bm6Q1wltfwjsho5TR4+TYc=" crossorigin="" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" integrity="sha256-YSWCMtmNZNwqex4CEw1nQhvFub2lmU7vcCKP+XVwwXA=" crossorigin="" />
   <style>
     :root {
       --bg: #eef3f6;
@@ -485,6 +485,7 @@
       background: #fff;
     }
     .review-photos { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .review-photo { padding: 0; border: 0; background: none; border-radius: 8px; cursor: pointer; line-height: 0; }
     .review-photos img {
       width: 84px;
       height: 84px;
@@ -623,6 +624,16 @@
       .filters-advanced.open { display: grid; }
 
       footer { font-size: 12.5px; padding: 8px 10px; }
+      body.view-map .foot-long { display: none; }
+
+      /* List view: the page itself scrolls, only search and chips stay on top */
+      body.view-list { height: auto; min-height: 100dvh; overflow: visible; }
+      body.view-list:has(.modal-backdrop.open) { overflow: hidden; }
+      body.view-list .layout { display: block; flex: 1 0 auto; }
+      body.view-list .hotel-list { overflow: visible; }
+      .filters:has(.filters-advanced.open) { position: static; }
+      .filters .field > label[for="searchInput"], #entLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .active-summary:has(.clear-filters[hidden]) { display: none; }
       .checkbox-row label { white-space: normal; }
       .hotel-thumb { width: 56px; height: 56px; }
       .modal-backdrop { padding: 10px; }
@@ -664,20 +675,20 @@
     .review-head { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
     .review-who { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
     .review-text { margin:6px 0; line-height:1.5; white-space:pre-wrap; }
-    .review-foot { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px; color:var(--muted); }
+    .review-foot { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:13.5px; color:var(--muted); }
     .review-actions { display:flex; gap:6px; flex-wrap:wrap; }
     .stay-badge { background:#dcfce7; color:#166534; border-radius:999px; padding:1px 8px; font-size:11px; font-weight:700; white-space:nowrap; }
-    .btn-report, .btn-admin-stay, .btn-del-rev { background:none; border:1px solid var(--border, #d1d5db); border-radius:6px; padding:2px 8px; font-size:12px; cursor:pointer; color:inherit; font-family:inherit; }
+    .btn-report, .btn-admin-stay, .btn-del-rev { background:none; border:1px solid var(--border, #d1d5db); border-radius:8px; padding:6px 12px; min-height:36px; font-size:13.5px; cursor:pointer; color:inherit; font-family:inherit; }
     .btn-del-rev { color:#b91c1c; border-color:#fecaca; }
     .btn-admin-stay { color:#166534; border-color:#bbf7d0; }
     .link-btn { background:none; border:none; padding:0; color:#2563eb; cursor:pointer; font:inherit; font-size:13px; text-decoration:underline; }
-    .checkin-box { display:flex; flex-direction:column; gap:4px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:10px; padding:10px; margin:8px 0; font-size:12px; color:#166534; }
+    .checkin-box { display:flex; flex-direction:column; gap:4px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:10px; padding:10px; margin:8px 0; font-size:13.5px; color:#166534; }
     .checkin-box.done { font-weight:600; font-size:13px; }
     .btn-checkin { align-self:flex-start; background:#16a34a; color:#fff; border:none; border-radius:8px; padding:8px 12px; font:inherit; font-weight:700; cursor:pointer; }
     .btn-checkin:disabled { opacity:.6; cursor:wait; }
     .field-label { display:flex; flex-direction:column; gap:4px; font-size:13px; font-weight:600; margin:6px 0; }
     .field-label input, .field-label select, .field-label textarea { font:inherit; font-weight:400; padding:8px; border:1px solid var(--border, #d1d5db); border-radius:8px; }
-    .report-inaccuracy { margin-top:12px; font-size:12px; color:var(--muted); }
+    .link-btn.report-inaccuracy { margin-top:12px; min-height:44px; font-size:14px; color:var(--muted); }
     .footer-link { background:none; border:none; color:inherit; text-decoration:underline; cursor:pointer; font:inherit; padding:0; }
     .btn-auth.admin { background:#7c3aed; color:#fff; border-color:#7c3aed; }
     .panel-h { margin:4px 0 8px; font-size:16px; }
@@ -824,7 +835,7 @@
   </div>
 
   <footer>
-    מיזם קהילתי עצמאי • אינו קשור למשרד הביטחון או לאגף השיקום • מקור רשימת המלונות: פרסומי אגף השיקום (ראו ״איך זה עובד?״) • יש לוודא זכאות ותנאים עדכניים מול אגף השיקום וחברות התיירות המורשות
+    מיזם קהילתי עצמאי • אינו קשור למשרד הביטחון או לאגף השיקום<span class="foot-long"> • מקור רשימת המלונות: פרסומי אגף השיקום (ראו ״איך זה עובד?״) • יש לוודא זכאות ותנאים עדכניים מול אגף השיקום וחברות התיירות המורשות</span>
     • <button type="button" class="footer-link" id="footerHowBtn">איך זה עובד?</button>
     • <button type="button" class="footer-link" id="footerFeedbackBtn">מצאתם אי-דיוק? כתבו לנו</button>
   </footer>
@@ -861,9 +872,9 @@
           <li>נא לא לכתוב בביקורת פרטים אישיים או רפואיים שלכם או של אחרים.</li>
         </ul>
         <h3>מקור הנתונים ועדכון</h3>
-        <p>רשימת המלונות, סוגי הזכאות וחברות התיירות מבוססים על פרסומי אגף השיקום כפי שנאספו בקובץ <code>data/hotels.json</code> בריפו הפתוח של המיזם. תאריך העדכון האחרון של הרשימה מנוהל בקבוע <code>DATA_LAST_UPDATED</code> בקוד — אם הוא ריק, טרם הוזן תאריך מאומת, ולכן תמיד כדאי לוודא מול אגף השיקום וחברת התיירות לפני הזמנה. מצאתם טעות? שלחו פנייה ונתקן. <strong id="dataUpdatedNote"></strong></p>
+        <p>רשימת המלונות, סוגי הזכאות וחברות התיירות מבוססים על פרסומי אגף השיקום. תנאים ומלונות משתנים, ולכן תמיד כדאי לוודא מול אגף השיקום וחברת התיירות לפני הזמנה. מצאתם טעות? שלחו פנייה ונתקן. <strong id="dataUpdatedNote"></strong></p>
         <h3>מידע נגישות</h3>
-        <p>אנחנו מוסיפים בהדרגה מידע נגישות לכל מלון (חדרים נגישים, מקלחת, גישה לבריכה, חניה ומרחק לחוף או לטיפולים). כשכתוב ״טרם נאסף״ — זה אומר שעדיין אין לנו מידע מאומת, לא שהמלון לא נגיש. נשמח שתשתפו בביקורת או בפנייה מה שידוע לכם, ותמיד לוודא מראש מול המלון וחברת התיירות.</p>
+        <p>אנחנו מוסיפים בהדרגה מידע נגישות לכל מלון (חדרים נגישים, מקלחת, גישה לבריכה, חניה ומרחק לחוף או לטיפולים). כשפרט חסר, זה אומר שעדיין אין לנו מידע מאומת, לא שהמלון לא נגיש. נשמח שתשתפו בביקורת או בפנייה מה שידוע לכם, ותמיד לוודא מראש מול המלון וחברת התיירות.</p>
       </div>
     </div>
   </div>
@@ -931,8 +942,8 @@
     </div>
   </div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha256-Hk4dIpcqOSb0hZjgyvFOP+cEmDXUKKNE/tT542ZbNQg=" crossorigin=""></script>
   <script type="module" src="./assets/app.js"></script>
 </body>
 </html>

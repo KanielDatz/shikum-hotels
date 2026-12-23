@@ -23,8 +23,23 @@ service cloud.firestore {
         userDoc().role == 'admin';
     }
 
+    // תמונות: רק קבצים שהועלו ל-Firebase Storage (לא קישורים חיצוניים או javascript:)
+    function validPhoto(photos, i) {
+      return photos.size() <= i
+        || (photos[i] is string && photos[i].size() <= 1000
+            && photos[i].matches('^https://firebasestorage[.]googleapis[.]com/.*'));
+    }
+
+    function validAuthorAndPhotos(d) {
+      return (!('author' in d) || (d.author is string && d.author.size() <= 80))
+        && (!('photos' in d) || (d.photos is list
+            && validPhoto(d.photos, 0) && validPhoto(d.photos, 1)
+            && validPhoto(d.photos, 2) && validPhoto(d.photos, 3)));
+    }
+
     function validReviewContent(d) {
-      return d.rating is int && d.rating >= 1 && d.rating <= 5
+      return validAuthorAndPhotos(d)
+        && d.rating is int && d.rating >= 1 && d.rating <= 5
         && d.text is string && d.text.size() >= 5 && d.text.size() <= 2000
         && d.stayMonth is string && d.stayMonth.matches('^20[0-9]{2}-(0[1-9]|1[0-2])$')
         && (!('photos' in d) || (d.photos is list && d.photos.size() <= 4));
@@ -45,8 +60,9 @@ service cloud.firestore {
     }
 
     // שהיות מאומתות (GPS / מנהל) — נכתבות רק ע"י השרת
+    // קריאה: בעל השהייה ומנהלים בלבד. התג הציבורי מגיע מ-/api/verified-stays
     match /stays/{stayId} {
-      allow read: if true;
+      allow read: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
       allow write: if false;
     }
 
@@ -72,6 +88,7 @@ service cloud.firestore {
     // דיווחים על ביקורות חשודות — דיווח אחד לכל משתמש לכל ביקורת
     match /reports/{reportId} {
       allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['reviewId', 'hotelId', 'reporterId', 'reason', 'createdAt'])
         && request.resource.data.reporterId == request.auth.uid
         && request.resource.data.reviewId is string
         && reportId == request.resource.data.reviewId + '_' + request.auth.uid
@@ -83,6 +100,8 @@ service cloud.firestore {
     // תיבת פניות ועדכונים (אי-דיוקים, מלונות שנוספו/ירדו)
     match /feedback/{feedbackId} {
       allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['type', 'hotelId', 'message', 'contact', 'userId', 'userName', 'status', 'createdAt'])
+        && (!('userName' in request.resource.data) || (request.resource.data.userName is string && request.resource.data.userName.size() <= 200))
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.type in ['inaccuracy', 'hotel_added', 'hotel_removed', 'other']
         && request.resource.data.message is string
@@ -90,8 +109,7 @@ service cloud.firestore {
         && request.resource.data.message.size() <= 2000
         && request.resource.data.status == 'new'
         && (!('hotelId' in request.resource.data) || request.resource.data.hotelId == null || request.resource.data.hotelId is int)
-        && (!('contact' in request.resource.data) || (request.resource.data.contact is string && request.resource.data.contact.size() <= 200))
-        && !('adminNote' in request.resource.data);
+        && (!('contact' in request.resource.data) || (request.resource.data.contact is string && request.resource.data.contact.size() <= 200));
 
       allow read: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
 
