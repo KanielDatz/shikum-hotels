@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 
 const publicConfigHandler = require("../api/public-config");
 const verifyMemberModule = require("../api/verify-member");
+const { createFakeAdmin } = require("./helpers/fake-admin");
 
 function createMockRes() {
   const res = {
@@ -45,34 +46,6 @@ test("public-config reads VITE_FIREBASE_* without exposing secrets", () => {
   assert.ok(!serialized.includes("SUPER_SECRET_SHOULD_NOT_LEAK"));
   assert.ok(!serialized.includes("private_key"));
 });
-
-// Fake Firebase Admin: accepts "valid-id-token" as uid-123 and keeps docs in memory.
-function createFakeAdmin(docs = {}) {
-  const writes = [];
-  const admin = {
-    auth: () => ({
-      verifyIdToken: async (token) => {
-        if (token !== "valid-id-token") throw new Error("bad token");
-        return { uid: "uid-123", name: "Test User" };
-      },
-    }),
-    firestore: Object.assign(
-      () => ({
-        collection: (col) => ({
-          doc: (id) => ({
-            get: async () => ({ exists: `${col}/${id}` in docs, data: () => docs[`${col}/${id}`] }),
-            set: async (data, opts) => {
-              docs[`${col}/${id}`] = data;
-              writes.push({ path: `${col}/${id}`, data, opts });
-            },
-          }),
-        }),
-      }),
-      { FieldValue: { serverTimestamp: () => "SERVER_TS" } }
-    ),
-  };
-  return { admin, docs, writes };
-}
 
 async function verify(fake, body, token = "valid-id-token") {
   const handler = verifyMemberModule.createVerifyHandler({ env: { COMMUNITY_INVITE_CODE: "SHIKUM2026" }, getAdmin: () => fake.admin });

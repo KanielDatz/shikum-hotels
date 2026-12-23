@@ -114,6 +114,7 @@ const panels = createPanels({
   currentMonth: () => currentMonth(),
   stayFor: (...a) => stayFor(...a),
   signIn: () => signInWithGoogle(),
+  apiPost: (...a) => apiPost(...a),
   onClose: () => {
     // Returning from any panel: reopen the hotel the user came from.
     if (pendingIntent?.type === 'feedback') pendingIntent = null;
