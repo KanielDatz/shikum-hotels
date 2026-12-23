@@ -128,7 +128,7 @@ function createVerifyHandler({ getAdmin = getFirebaseAdmin, env = process.env } 
     return res.status(200).json({
       verified: true,
       uid,
-      message: "האימות הקהילתי הושלם בהצלחה! כעת ניתן לפרסם ביקורות ותמונות.",
+      message: "האימות הקהילתי הושלם בהצלחה! כעת ניתן לפרסם ביקורות.",
     });
   };
 }
