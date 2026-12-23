@@ -7,9 +7,10 @@
     "test": "node --test tests/*.test.js"
   },
   "dependencies": {
+    "@vercel/blob": "^3.0.1",
     "firebase-admin": "^12.7.0"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   }
 }

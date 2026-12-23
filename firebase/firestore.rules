@@ -23,11 +23,12 @@ service cloud.firestore {
         userDoc().get('role', '') == 'admin';
     }
 
-    // תמונות: רק קבצים שהועלו ל-Firebase Storage (לא קישורים חיצוניים או javascript:)
+    // תמונות: רק קבצים שהכותב עצמו העלה דרך /api/review-photo (לא קישורים חיצוניים או javascript:)
     function validPhoto(photos, i) {
       return photos.size() <= i
         || (photos[i] is string && photos[i].size() <= 1000
-            && photos[i].matches('^https://firebasestorage[.]googleapis[.]com/.*'));
+            && photos[i].matches('^https://[a-z0-9]+[.]public[.]blob[.]vercel-storage[.]com/review-photos/'
+                                  + request.auth.uid + '/[0-9A-Za-z-]+[.]jpg$'));
     }
 
     function validAuthorAndPhotos(d) {

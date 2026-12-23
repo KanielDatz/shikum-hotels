@@ -5,7 +5,7 @@
  * 1. Cloud Firebase Mode (when Vercel /api/public-config or local firebase/firebase-config.js provides Firebase config):
  *    - Google Sign-In via Firebase Auth
  *    - Zero-PHI community gatekeeper via POST /api/verify-member (sets users/{uid}.verified = true)
- *    - Real-time Firestore `reviews` collection + Firebase Storage compressed photo uploads
+ *    - Real-time Firestore `reviews` collection + compressed photo uploads via /api/review-photo (Vercel Blob)
  * 2. Local Preview Fallback Mode (when Firebase is not configured yet):
  *    - Works immediately out of the box using browser localStorage so the site never breaks
  */
@@ -37,16 +37,12 @@ let currentView = 'map';
 const DATA_LAST_UPDATED = '20.12.2026'; // all 103 hotels and agencies matched shikum.mod.gov.il/hotels
 const DATA_SOURCE_LABEL = 'קטלוג המלונות של אגף השיקום (shikum.mod.gov.il/hotels)';
 
-// Review photos need Firebase Storage, which this project has not set up (paid plan).
-// After setting it up and publishing firebase/storage.rules, set this to true.
-const PHOTO_UPLOADS = false;
-
 // Firebase runtime state
 const cloud = {
   enabled: false,
   auth: null,
   db: null,
-  storage: null,
+  photoUploads: false, // from /api/public-config: is photo storage set up?
   user: null,
   verified: false,
   isAdmin: false,
@@ -185,16 +181,32 @@ function refreshOpenHotel() {
   openHotelModal(activeModalHotel);
 }
 
-/** Review photos are Firebase Storage https links, or data:image URLs in local preview mode. */
+/** Review photos are Vercel Blob https links, or data:image URLs in local preview mode. */
 function safePhotoSrc(src) {
   if (/^data:image\/(jpeg|png|webp);base64,/i.test(src || '')) return src;
   return safeUrl(src);
 }
 
-/** Best effort: removes a deleted review's photos from Storage so their links stop working. */
+/** Best effort: removes a deleted review's photos so their links stop working. */
 async function deleteReviewPhotos(urls) {
-  const { ref, deleteObject } = cloud.sdk;
-  await Promise.allSettled((urls || []).map(async (url) => deleteObject(ref(cloud.storage, url))));
+  if (urls?.length) await apiPost('/api/review-photo', { urls }, { method: 'DELETE' });
+}
+
+/** Uploads the chosen photos one by one. On failure removes what was uploaded and throws. */
+async function uploadReviewPhotos(files, hotelId) {
+  const urls = [];
+  try {
+    for (const file of files) {
+      const { blob } = await compressImageToBlob(file);
+      const { ok, data } = await apiPost(`/api/review-photo?hotelId=${Number(hotelId)}`, blob);
+      if (!ok) throw new Error(data.error || 'העלאת התמונה נכשלה.');
+      urls.push(data.url);
+    }
+    return urls;
+  } catch (err) {
+    deleteReviewPhotos(urls);
+    throw err;
+  }
 }
 
 function currentMonth() {
@@ -207,15 +219,15 @@ function formatStayMonth(ym) {
   return m ? `${m[2]}/${m[1]}` : '';
 }
 
-/** POST to one of our /api endpoints with the signed-in user's Firebase ID token. */
-async function apiPost(path, body) {
+/** Calls one of our /api endpoints with the signed-in user's Firebase ID token. A Blob body is sent as is. */
+async function apiPost(path, body, { method = 'POST' } = {}) {
   let res;
   try {
     const token = await cloud.user.getIdToken();
     res = await fetch(path, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify(body),
+      method,
+      headers: { 'Content-Type': body instanceof Blob ? 'application/octet-stream' : 'application/json', Authorization: `Bearer ${token}` },
+      body: body instanceof Blob ? body : JSON.stringify(body),
     });
   } catch {
     return { ok: false, status: 0, data: { error: 'אין חיבור לשרת. בדקו את הרשת ונסו שוב.' } };
@@ -290,7 +302,7 @@ function wireReviewActions(container) {
       const review = Object.values(reviewsByHotel).flat().find((r) => r.id === btn.dataset.revId);
       try {
         await cloud.sdk.deleteDoc(cloud.sdk.doc(cloud.db, 'reviews', btn.dataset.revId));
-        if (review && review.userId === cloud.user?.uid) await deleteReviewPhotos(review.photos);
+        await deleteReviewPhotos(review?.photos);
       } catch (err) {
         alert(`לא ניתן למחוק את הביקורת: ${err?.message || err}`);
       }
@@ -966,7 +978,7 @@ function buildReviewSectionHtml(h) {
         <textarea id="revText" rows="4" maxlength="2000" placeholder="חדרים, אוכל, ספא, נגישות ושירות — מה כדאי לדעת לפני שמזמינים? (לפחות 5 תווים, בלי פרטים אישיים או רפואיים)"></textarea>
       </label>
       ${
-        PHOTO_UPLOADS
+        cloud.photoUploads || !cloud.enabled
           ? `<label class="field-label">תמונות (אופציונלי, עד 4)
         <input type="file" id="revPhotos" accept="image/*" multiple />
       </label>
@@ -1386,19 +1398,14 @@ function openHotelModal(h) {
       submitBtn.disabled = true;
       submitBtn.textContent = 'מעלה ביקורת...';
 
-      const uploadedUrls = [];
+      let uploadedUrls = [];
       try {
         if (cloud.enabled) {
-          for (let i = 0; i < files.length; i++) {
-            const { blob } = await compressImageToBlob(files[i]);
-            if (blob.size >= 3 * 1024 * 1024) {
-              throw new Error('אחת התמונות גדולה מ-3MB גם לאחר דחיסה');
-            }
-            const filePath = `review-photos/${cloud.user.uid}/${h.id}_${Date.now()}_${i}.jpg`;
-            const storageRef = cloud.sdk.ref(cloud.storage, filePath);
-            await cloud.sdk.uploadBytes(storageRef, blob, { contentType: 'image/jpeg' });
-            const downloadUrl = await cloud.sdk.getDownloadURL(storageRef);
-            uploadedUrls.push(downloadUrl);
+          try {
+            uploadedUrls = await uploadReviewPhotos(files, h.id);
+          } catch (err) {
+            // A photo problem must never cost someone their review.
+            if (!confirm(`התמונות לא הועלו: ${err?.message || err}\nלפרסם את הביקורת בלי תמונות?`)) return;
           }
 
           await cloud.sdk.setDoc(cloud.sdk.doc(cloud.db, 'reviews', `${cloud.user.uid}_${Number(h.id)}`), {
@@ -1435,7 +1442,7 @@ function openHotelModal(h) {
           openHotelModal(h);
         }
       } catch (err) {
-        if (uploadedUrls.length) deleteReviewPhotos(uploadedUrls);
+        deleteReviewPhotos(uploadedUrls);
         const errEl2 = body.querySelector('#revError');
         if (errEl2) errEl2.textContent = `הביקורת לא פורסמה: ${err?.message || err}. הטקסט שלכם נשאר כאן — אפשר לנסות שוב.`;
         else alert(`שגיאה בפרסום הביקורת: ${err?.message || err}`);
@@ -1494,6 +1501,7 @@ async function fetchPublicConfig() {
       if (cfg?.gatekeeper) {
         cloud.gatekeeper = { ...cloud.gatekeeper, ...cfg.gatekeeper };
       }
+      cloud.photoUploads = Boolean(cfg?.photoUploads);
       if (cfg?.configured && cfg?.firebase) {
         return cfg.firebase;
       }
@@ -1524,18 +1532,16 @@ async function initFirebaseIfConfigured() {
   }
 
   try {
-    const [appMod, authMod, fsMod, storageMod] = await Promise.all([
+    const [appMod, authMod, fsMod] = await Promise.all([
       import(`https://www.gstatic.com/firebasejs/${FIREBASE_CDN_VERSION}/firebase-app.js`),
       import(`https://www.gstatic.com/firebasejs/${FIREBASE_CDN_VERSION}/firebase-auth.js`),
       import(`https://www.gstatic.com/firebasejs/${FIREBASE_CDN_VERSION}/firebase-firestore.js`),
-      import(`https://www.gstatic.com/firebasejs/${FIREBASE_CDN_VERSION}/firebase-storage.js`),
     ]);
 
     const app = appMod.initializeApp(firebaseConfig);
     cloud.auth = authMod.getAuth(app);
     cloud.db = fsMod.getFirestore(app);
-    cloud.storage = storageMod.getStorage(app);
-    cloud.sdk = { ...authMod, ...fsMod, ...storageMod };
+    cloud.sdk = { ...authMod, ...fsMod };
     cloud.enabled = true;
 
     // Live subscription to all community reviews
