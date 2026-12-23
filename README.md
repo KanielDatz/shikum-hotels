@@ -26,9 +26,9 @@
 - [`index.html`](./index.html) + [`assets/app.js`](./assets/app.js) — אפליקציית ה-Web הטוענת את [`data/hotels.json`](./data/hotels.json) כמקור האמת.
 - [`api/public-config.js`](./api/public-config.js) — Vercel Serverless Function המחזיר רק את מפתחות הקונפיגורציה הציבוריים של Firebase.
 - [`api/verify-member.js`](./api/verify-member.js) — Vercel Serverless Function לאימות קהילתי (Gatekeeper) וכתיבת `verified: true` ב-Firestore באמצעות Firebase Admin SDK.
-- [`api/external-reviews.js`](./api/external-reviews.js) — דירוג, ביקורות ותמונות מ-Google Places API (New) לכל מלון (`?id=`), עם Cache של יממה ב-CDN.
+- [`api/external-reviews.js`](./api/external-reviews.js) — דירוג, ביקורות ותמונות מ-Google Places API (New) לכל מלון (`?id=`), עם Cache של חודש ב-CDN (כל Deployment מתחיל Cache חדש).
 - [`api/place-photo.js`](./api/place-photo.js) — מפנה לתמונת Google בלי לחשוף את מפתח ה-API.
-- [`api/google-ratings.js`](./api/google-ratings.js) — דירוג Google לכל המלונות, עם Cache של שבוע.
+- [`api/google-ratings.js`](./api/google-ratings.js) — דירוג Google לכל המלונות, עם Cache של חודש. [`api/verified-stays.js`](./api/verified-stays.js) — רשימת השהיות המאומתות שיש להן ביקורת, עבור התג הציבורי.
 - [`api/checkin.js`](./api/checkin.js) — אימות שהייה לפי מיקום. [`api/admin-verify-stay.js`](./api/admin-verify-stay.js) — אימות שהייה ידני ע"י מנהל.
 - [`assets/panels.js`](./assets/panels.js) — "הביקורות שלי", תיבת הפניות ופאנל הניהול.
 - [`firebase/`](./firebase/) — חוקי אבטחה ל-Firestore (`firestore.rules`), חוקי Storage (`storage.rules`) ו-`firebase.json`.
@@ -63,15 +63,15 @@ python3 -m http.server 8080
 
 
 ## מתיחת פנים, מיתוג ו־SEO (בראנץ׳ `ui-ux-facelift`)
-- **UX:** רשימה קודם במובייל עם מעבר רשימה/מפה, מפה שמתמקדת בתוצאות הסינון, סינון זכאות אחד (צ׳יפס) עם תוויות, ״נקה סינון״, מיון, מצב ריק ברור, כרטיסים נגישים למקלדת, טיפוגרפיה גדולה וניגודיות משופרת, סגירת מודאלים ב־Esc.
+- **UX:** מפה כברירת מחדל במובייל עם מעבר רשימה/מפה, מפה שמתמקדת בתוצאות הסינון, סינון זכאות אחד (צ׳יפס) עם תוויות, ״נקה סינון״, מיון, מצב ריק ברור, כרטיסים נגישים למקלדת, טיפוגרפיה גדולה וניגודיות משופרת, סגירת מודאלים ב־Esc.
 - **שיתוף וקישורים ישירים:** `?hotel=<id>` פותח מלון ספציפי, הסינון נשמר בכתובת, כפתורי שיתוף WhatsApp והעתקת קישור.
 - **שקיפות אימות וביקורות:** גלישה וקריאה פתוחות בלי התחברות. לפני כל שער התחברות מוסברים שלושת השלבים (Google → אימות קהילתי חד־פעמי בקוד הזמנה מהקבוצות הסגורות → כתיבת ביקורת), מה נשמר ומה לעולם לא מבקשים (ת״ז/תעודת נכה/מידע רפואי). המשתמש חוזר למלון ולטופס שמהם התחיל. ביקורות של חברים מאומתים מתפרסמות מיד (אין תור אישור), ביקורת אחת למשתמש למלון, עריכה/מחיקה ב״הביקורות שלי״, דיווח על ביקורת חשודה, ותג שהייה מאומתת (מיקום נבדק עד כ־300 מ׳ ברגע הלחיצה ולא נשמר).
-- **מיתוג:** לוגו SVG נבחר (ענף עלי זית לבן בסיכת מפה טורקיז, שמש זהובה וגלים), `favicon.svg`, באנרי שיתוף SVG וחלופות לוגו — ראו [`docs/branding/README.md`](./docs/branding/README.md). גרסאות PNG מרונדרות מחוץ לריפו עד שיימצא נתיב לקבצים בינאריים; `og:image` מצביע בינתיים על ה־SVG שבריפו.
+- **מיתוג:** לוגו SVG נבחר (ענף עלי זית לבן בסיכת מפה טורקיז, שמש זהובה וגלים), `favicon.svg`, באנרי שיתוף SVG וחלופות לוגו — ראו [`docs/branding/README.md`](./docs/branding/README.md). `og:image` מוגש כ־PNG מ־[`api/og-image.js`](./api/og-image.js).
 - **SEO:** כותרת/תיאור בעברית, canonical, Open Graph/Twitter, JSON-LD, `robots.txt` ו־`sitemap.xml` (דף הבית + קישור ישיר לכל מלון).
 - **מקור נתונים:** קבוע `DATA_LAST_UPDATED` ב־`assets/app.js` — יש למלא תאריך מאומת כשהרשימה נבדקת מול פרסומי אגף השיקום. ריק = האתר אומר במפורש שטרם הוזן תאריך.
 
 ## מידע נגישות למלון (אופציונלי)
-אפשר להוסיף לכל מלון ב־`data/hotels.json` אובייקט `accessibility`. שדה חסר מוצג כ״טרם נאסף״ — אין להמציא נתונים; למלא רק ממקור מאומת או מחוויית קהילה מאושרת.
+אפשר להוסיף לכל מלון ב־`data/hotels.json` אובייקט `accessibility`. שדה חסר פשוט לא מוצג — אין להמציא נתונים; למלא רק ממקור מאומת או מחוויית קהילה מאושרת.
 
 ```json
 "accessibility": {

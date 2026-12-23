@@ -17,6 +17,12 @@ const FEEDBACK_STATUS = {
   rejected: 'נדחתה',
 };
 
+function toMillis(ts) {
+  if (!ts) return 0;
+  const d = typeof ts.toDate === 'function' ? ts.toDate() : new Date(ts);
+  return d.getTime() || 0;
+}
+
 function toDateText(ts) {
   if (!ts) return '';
   const d = typeof ts.toDate === 'function' ? ts.toDate() : new Date(ts);
@@ -37,9 +43,14 @@ export function createPanels(deps) {
     document.getElementById('hotelModal').classList.remove('open');
   }
 
-  function close() {
+  /** Hides the panel without returning to the hotel it was opened from. */
+  function dismiss() {
     current = null;
     modal().classList.remove('open');
+  }
+
+  function close() {
+    dismiss();
     if (typeof onClose === 'function') onClose();
   }
 
@@ -111,7 +122,7 @@ export function createPanels(deps) {
       const snap = await getDocs(query(collection(cloud.db, 'feedback'), where('userId', '==', cloud.user.uid)));
       const items = [];
       snap.forEach((d) => items.push({ id: d.id, ...d.data() }));
-      items.sort((a, b) => (toDateText(b.createdAt) > toDateText(a.createdAt) ? 1 : -1));
+      items.sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
       const list = document.getElementById('myFeedbackList');
       if (!list) return;
       list.innerHTML = items.length
@@ -141,21 +152,24 @@ export function createPanels(deps) {
     container.innerHTML = `
       <div class="review-form">
         <strong>${escapeHtml(hotelName(r.hotelId))}</strong>
-        <div class="stars-input">${[1, 2, 3, 4, 5]
-          .map((n) => `<span data-v="${n}" class="${n <= rating ? 'active' : ''}">★</span>`)
+        <div class="stars-input" role="radiogroup" aria-label="הדירוג שלכם">${[1, 2, 3, 4, 5]
+          .map((n) => `<button type="button" data-v="${n}" class="${n <= rating ? 'active' : ''}" role="radio" aria-checked="${n === rating}" aria-label="${n} כוכבים">★</button>`)
           .join('')}</div>
         <label class="field-label">מתי שהית במלון? <input type="month" class="ed-month" min="2015-01" max="${currentMonth()}" value="${escapeHtml(r.stayMonth || '')}" /></label>
-        <textarea class="ed-text" rows="4">${escapeHtml(r.text)}</textarea>
+        <textarea class="ed-text" rows="4" maxlength="2000" aria-label="טקסט הביקורת">${escapeHtml(r.text)}</textarea>
         <div class="row-btns">
           <button type="button" class="btn-primary ed-save">שמירה</button>
           <button type="button" class="btn-auth-ghost ed-cancel">ביטול</button>
         </div>
       </div>`;
-    const stars = container.querySelectorAll('.stars-input span');
+    const stars = container.querySelectorAll('.stars-input button');
     stars.forEach((el) => {
       el.onclick = () => {
         rating = Number(el.dataset.v);
-        stars.forEach((s) => s.classList.toggle('active', Number(s.dataset.v) <= rating));
+        stars.forEach((s) => {
+          s.classList.toggle('active', Number(s.dataset.v) <= rating);
+          s.setAttribute('aria-checked', String(Number(s.dataset.v) === rating));
+        });
       };
     });
     container.querySelector('.ed-cancel').onclick = () => renderMine();
@@ -234,6 +248,7 @@ export function createPanels(deps) {
           status: 'new',
           createdAt: cloud.sdk.serverTimestamp(),
         });
+        if (current) current.sent = true; // keep the confirmation when live data refreshes
         bodyEl().innerHTML = '<div class="panel-empty"><p>✓ הפנייה נשלחה. תודה!</p><p>אפשר לעקוב אחרי הסטטוס ב"הביקורות שלי".</p></div>';
       } catch (err) {
         alert(`הפנייה לא נשלחה: ${err?.message || err}. הטקסט נשאר בטופס — אפשר לנסות שוב.`);
@@ -324,8 +339,12 @@ export function createPanels(deps) {
       };
       el.querySelector('.fb-del').onclick = async () => {
         if (!confirm('למחוק את הפנייה?')) return;
-        await cloud.sdk.deleteDoc(ref);
-        renderAdmin();
+        try {
+          await cloud.sdk.deleteDoc(ref);
+          renderAdmin();
+        } catch (err) {
+          alert(`המחיקה נכשלה: ${err?.message || err}`);
+        }
       };
       const hb = el.querySelector('.fb-hotel');
       if (hb) hb.onclick = () => openHotelById(hb.dataset.hotelId);
@@ -395,7 +414,7 @@ export function createPanels(deps) {
   function openHotelById(id) {
     const h = getHotels().find((x) => String(x.id) === String(id));
     if (h) {
-      close();
+      dismiss();
       openHotelModal(h);
     }
   }
@@ -414,8 +433,8 @@ export function createPanels(deps) {
   function refresh() {
     if (!current) return;
     if (current.kind === 'mine' && !document.querySelector('#pBody .ed-text')) renderMine();
-    if (current.kind === 'admin' && current.tab === 'reviews') renderAdmin();
-    if (current.kind === 'feedback' && !document.getElementById('fbMessage')?.value) renderFeedbackForm();
+    if (current.kind === 'admin' && current.tab !== 'feedback') renderAdmin();
+    if (current.kind === 'feedback' && !current.sent && !document.getElementById('fbMessage')?.value) renderFeedbackForm();
   }
 
   return {
@@ -428,6 +447,7 @@ export function createPanels(deps) {
       renderMine();
     },
     // Links inside review items in panels open hotels; close the panel first.
-    beforeOpenHotel: close,
+    beforeOpenHotel: dismiss,
+    dismiss,
   };
 }

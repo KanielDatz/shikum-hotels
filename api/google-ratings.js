@@ -5,6 +5,7 @@
  * Cached for a month on the CDN to keep Places API cost low.
  */
 
+const { rejectUnknownParams } = require("./_lib/http");
 const { lookupGooglePlace, cleanKey } = require("./external-reviews");
 
 const MONTH_CACHE = "public, s-maxage=2592000, stale-while-revalidate=2592000";
@@ -33,6 +34,7 @@ function createGoogleRatingsHandler({ env = process.env, fetchImpl = globalThis.
       res.setHeader("Allow", "GET");
       return res.status(405).json({ error: "Method not allowed" });
     }
+    if (rejectUnknownParams(req, res)) return;
     const key = cleanKey(env.GOOGLE_PLACES_API_KEY);
     const ratings = {};
     let quotaHit = false;

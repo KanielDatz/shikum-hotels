@@ -9,6 +9,7 @@
  */
 
 const crypto = require("crypto");
+const { getFirebaseAdmin, parseBody, authenticate } = require("./_lib/firebase");
 
 const DEFAULT_SCREENING_ANSWERS = [
   "אשת טורס",
@@ -49,32 +50,19 @@ function isScreeningAnswerValid(answer, env = process.env) {
   return accepted.some((kw) => norm === kw || norm.includes(kw));
 }
 
-function parseServiceAccount(raw) {
-  if (!raw) return null;
-  const trimmed = raw.trim();
-  try {
-    if (trimmed.startsWith("{")) {
-      return JSON.parse(trimmed);
-    }
-    const decoded = Buffer.from(trimmed, "base64").toString("utf8");
-    return JSON.parse(decoded);
-  } catch (err) {
-    throw new Error("Invalid FIREBASE_SERVICE_ACCOUNT JSON/base64 format");
-  }
+const MAX_ATTEMPTS = 10;
+const ATTEMPT_WINDOW_MS = 60 * 60 * 1000;
+
+/** Counts a failed attempt in verify_attempts/{uid} (server-only collection). */
+async function recordFailedAttempt(ref, attempts, now) {
+  await ref.set({ count: attempts.count + 1, windowStart: attempts.windowStart || now });
 }
 
-function getFirebaseAdmin(env = process.env) {
-  const admin = require("firebase-admin");
-  if (!admin.apps.length) {
-    const serviceAccount = parseServiceAccount(env.FIREBASE_SERVICE_ACCOUNT);
-    if (!serviceAccount) {
-      throw new Error("FIREBASE_SERVICE_ACCOUNT environment variable is not configured");
-    }
-    admin.initializeApp({
-      credential: admin.credential.cert(serviceAccount),
-    });
-  }
-  return admin;
+async function loadAttempts(ref, now) {
+  const snap = await ref.get();
+  const d = (snap.exists && snap.data()) || {};
+  if (!d.windowStart || now - d.windowStart > ATTEMPT_WINDOW_MS) return { count: 0, windowStart: 0 };
+  return { count: Number(d.count) || 0, windowStart: d.windowStart };
 }
 
 function createVerifyHandler({ getAdmin = getFirebaseAdmin, env = process.env } = {}) {
@@ -93,23 +81,15 @@ function createVerifyHandler({ getAdmin = getFirebaseAdmin, env = process.env } 
       });
     }
 
-    const authHeader = req.headers.authorization || req.headers.Authorization || "";
-    const match = String(authHeader).match(/^Bearer\s+(.+)$/i);
-    if (!match) {
-      return res.status(401).json({ error: "נדרשת התחברות עם חשבון Google לפני אימות." });
-    }
-    const idToken = match[1].trim();
+    // Sign-in is checked first, so the invite code cannot be guessed anonymously.
+    const ctx = await authenticate(req, res, getAdmin, env);
+    if (!ctx) return;
+    const { admin, db, uid, decoded } = ctx;
 
-    let body = req.body;
-    if (typeof body === "string") {
-      try {
-        body = JSON.parse(body);
-      } catch {
-        return res.status(400).json({ error: "בקשה לא תקינה (JSON)." });
-      }
-    }
-    const inviteCode = String(body?.inviteCode || "").trim();
-    const screeningAnswer = String(body?.screeningAnswer || "").trim();
+    const body = parseBody(req);
+    if (!body) return res.status(400).json({ error: "בקשה לא תקינה (JSON)." });
+    const inviteCode = String(body.inviteCode || "").trim();
+    const screeningAnswer = String(body.screeningAnswer || "").trim();
 
     if (!inviteCode || !screeningAnswer) {
       return res.status(400).json({
@@ -117,42 +97,31 @@ function createVerifyHandler({ getAdmin = getFirebaseAdmin, env = process.env } 
       });
     }
 
+    const now = Date.now();
+    const attemptsRef = db.collection("verify_attempts").doc(uid);
+    const attempts = await loadAttempts(attemptsRef, now);
+    if (attempts.count >= MAX_ATTEMPTS) {
+      return res.status(429).json({ error: "יותר מדי ניסיונות אימות. נסו שוב בעוד שעה." });
+    }
+
     const codeMatches = timingSafeEqualString(
       inviteCode.toLowerCase(),
       expectedCode.toLowerCase()
     );
     if (!codeMatches) {
+      await recordFailedAttempt(attemptsRef, attempts, now);
       return res.status(403).json({
         error: "קוד ההזמנה הקהילתי אינו תקין. ניתן לקבל קוד עדכני בקבוצות הזכאים הסגורות.",
       });
     }
 
     if (!isScreeningAnswerValid(screeningAnswer, env)) {
+      await recordFailedAttempt(attemptsRef, attempts, now);
       return res.status(403).json({
         error: "התשובה לשאלת הסינון הקהילתית אינה תואמת. נסו שוב.",
       });
     }
 
-    let admin;
-    try {
-      admin = getAdmin(env);
-    } catch (err) {
-      return res.status(503).json({
-        error: "שירות Firebase Admin טרם הוגדר בשרת (בדקו FIREBASE_SERVICE_ACCOUNT).",
-      });
-    }
-
-    let decoded;
-    try {
-      decoded = await admin.auth().verifyIdToken(idToken);
-    } catch {
-      return res.status(401).json({
-        error: "פג תוקף ההתחברות או שהאסימון אינו תקין. נא להתחבר מחדש.",
-      });
-    }
-
-    const uid = decoded.uid;
-    const db = admin.firestore();
     const FieldValue = admin.firestore.FieldValue;
 
     await db

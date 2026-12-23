@@ -199,17 +199,17 @@ test("google retries without optional fields when the full field mask is rejecte
   assert.equal(res.body.google.summary, "Beach resort");
 });
 
-test("error responses include Google's reason without the key", async () => {
+test("error responses give a coarse reason and never the key", async () => {
   const fetchImpl = async () => ({ ok: false, status: 400, json: async () => ({ error: { message: "API key not valid. Key AIzaSyFAKEFAKEFAKEFAKEFAKEFAKE123 rejected" } }) });
   const h = createExternalReviewsHandler({ env: { GOOGLE_PLACES_API_KEY: "k" }, fetchImpl, hotels: HOTELS });
   const res = mockRes();
   await h({ method: "GET", query: { id: "1" } }, res);
   assert.equal(res.body.google.status, "error");
-  assert.match(res.body.google.detail, /API key not valid/);
-  assert.ok(!res.body.google.detail.includes("AIzaSyFAKE"));
+  assert.equal(res.body.google.reason, "key_rejected");
+  assert.ok(!JSON.stringify(res.body).includes("AIzaSyFAKE"));
 });
 
-test("key is trimmed of quotes/whitespace and error shows a safe key fingerprint", async () => {
+test("key is trimmed of quotes/whitespace and nothing about it is public", async () => {
   let sentKey = "";
   const fetchImpl = async (url, opts) => {
     sentKey = opts.headers["X-Goog-Api-Key"];
@@ -219,6 +219,6 @@ test("key is trimmed of quotes/whitespace and error shows a safe key fingerprint
   const res = mockRes();
   await h({ method: "GET", query: { id: "1" } }, res);
   assert.equal(sentKey, "AIzaABCDEFGHIJ");
-  assert.match(res.body.google.detail, /key length 14, starts with AIza: yes/);
+  assert.doesNotMatch(JSON.stringify(res.body), /key length/);
   assert.ok(!JSON.stringify(res.body).includes("ABCDEFGHIJ"));
 });
