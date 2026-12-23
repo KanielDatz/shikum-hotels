@@ -1,6 +1,9 @@
 {
   "version": 2,
   "cleanUrls": true,
+  "functions": {
+    "api/google-ratings.js": { "maxDuration": 60 }
+  },
   "headers": [
     {
       "source": "/api/(public-config|verify-member)",

@@ -12,8 +12,8 @@
 - **סינון מתקדם:** חיפוש חופשי, אזור, בסיס אירוח, כשרות גלאט, חברת תיירות (`אשת טורס` / `השטיח המעופף`), סוגי זכאות ומסנן "חדש להזמנות".
 - **ביקורות קהילה בזמן אמת (Firebase Auth + Firestore + Storage):**
   - התחברות עם Google Sign-In.
-  - **אימות קהילתי ללא איסוף PHI/תעודות (`/api/verify-member`):** קוד הזמנה קהילתי + שאלת סינון קהילתית המאומתים בשרת באמצעות Firebase Admin SDK (לעולם לא מבקשים ת"ז, תעודת נכה או מסמכים רפואיים).
-  - העלאת עד 4 תמונות דחוסות לכל ביקורת.
+  - **אימות קהילתי ללא איסוף PHI/תעודות (`/api/verify-member`):** קוד הזמנה קהילתי + שאלת סינון קהילתית המאומתים בשרת באמצעות Firebase Admin SDK (לעולם לא מבקשים ת"ז, תעודת נכה או מסמכים רפואיים). מנהלים מגדירים קוד לכל קהילה ורואים כמה הצטרפו מכל אחת ([`api/admin-codes.js`](./api/admin-codes.js)); לא נשמר באיזה קוד השתמש כל חבר.
+  - העלאת תמונות לביקורת כבויה כרגע, כי Firebase Storage לא הוגדר (דורש תוכנית בתשלום). להפעלה: הגדירו Storage, פרסמו את `firebase/storage.rules` ושנו את `PHOTO_UPLOADS` ל-`true` ב-`assets/app.js`.
   - **Fallback אוטומטי ל-`localStorage`:** אם משתני Firebase טרם הוגדרו ב-Vercel, האתר ממשיך לעבוד חלק במצב תצוגה מקומי.
 
 - **ביקורות Google:** תמונות, דירוג, סיכום וקטעי ביקורות מ-Google Maps. ביקורות הקהילה מוצגות ראשונות. דירוג Google מוצג גם בכל כרטיס ברשימה.
@@ -28,7 +28,7 @@
 - [`api/verify-member.js`](./api/verify-member.js) — Vercel Serverless Function לאימות קהילתי (Gatekeeper) וכתיבת `verified: true` ב-Firestore באמצעות Firebase Admin SDK.
 - [`api/external-reviews.js`](./api/external-reviews.js) — דירוג, ביקורות ותמונות מ-Google Places API (New) לכל מלון (`?id=`), עם Cache של חודש ב-CDN (כל Deployment מתחיל Cache חדש).
 - [`api/place-photo.js`](./api/place-photo.js) — מפנה לתמונת Google בלי לחשוף את מפתח ה-API.
-- [`api/google-ratings.js`](./api/google-ratings.js) — דירוג Google לכל המלונות, עם Cache של חודש. [`api/verified-stays.js`](./api/verified-stays.js) — רשימת השהיות המאומתות שיש להן ביקורת, עבור התג הציבורי.
+- [`api/google-ratings.js`](./api/google-ratings.js) — דירוג Google לכל המלונות. הדירוגים נשמרים ב-Firestore ל-30 יום (`server_cache/google_ratings`, דורש `FIREBASE_SERVICE_ACCOUNT`), כך ש-Deployment חדש לא מחפש אותם שוב. Preview אף פעם לא מחפש. [`api/verified-stays.js`](./api/verified-stays.js) — רשימת השהיות המאומתות שיש להן ביקורת, עבור התג הציבורי.
 - [`api/checkin.js`](./api/checkin.js) — אימות שהייה לפי מיקום. [`api/admin-verify-stay.js`](./api/admin-verify-stay.js) — אימות שהייה ידני ע"י מנהל.
 - [`assets/panels.js`](./assets/panels.js) — "הביקורות שלי", תיבת הפניות ופאנל הניהול.
 - [`firebase/`](./firebase/) — חוקי אבטחה ל-Firestore (`firestore.rules`), חוקי Storage (`storage.rules`) ו-`firebase.json`.
@@ -48,7 +48,7 @@
    - `VITE_FIREBASE_MESSAGING_SENDER_ID`
    - `VITE_FIREBASE_APP_ID`
    - `FIREBASE_SERVICE_ACCOUNT` (מחרוזת ה-JSON של ה-Service Account או קידוד Base64 שלה)
-   - `COMMUNITY_INVITE_CODE` (קוד ההזמנה הקהילתי שמופץ בקבוצות הסגורות)
+   - `COMMUNITY_INVITE_CODE` (לא חובה: קוד כללי אחד. קודים לכל קהילה מגדירים בפאנל הניהול, בלשונית "קודים")
    - `GOOGLE_PLACES_API_KEY` (הפעילו "Places API (New)" והגבילו את המפתח ל-API הזה בלבד, ללא הגבלת אתרים)
    - אם מלון מזוהה לא נכון, הוסיפו ב-`data/hotels.json` את `googlePlaceId` שלו.
 3. **הגדרת מנהלים:** ב-Firestore, במסמך `users/{uid}` של המשתמש, הוסיפו שדה `role` מסוג string עם הערך `admin` (ה-uid מופיע ב-Authentication → Users). רק מה-Console אפשר להגדיר מנהל; משתמשים לא יכולים לשנות את השדה הזה בעצמם.

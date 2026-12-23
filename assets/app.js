@@ -37,6 +37,10 @@ let currentView = 'map';
 const DATA_LAST_UPDATED = '20.12.2026'; // all 103 hotels and agencies matched shikum.mod.gov.il/hotels
 const DATA_SOURCE_LABEL = 'קטלוג המלונות של אגף השיקום (shikum.mod.gov.il/hotels)';
 
+// Review photos need Firebase Storage, which this project has not set up (paid plan).
+// After setting it up and publishing firebase/storage.rules, set this to true.
+const PHOTO_UPLOADS = false;
+
 // Firebase runtime state
 const cloud = {
   enabled: false,
@@ -114,6 +118,7 @@ const panels = createPanels({
   currentMonth: () => currentMonth(),
   stayFor: (...a) => stayFor(...a),
   signIn: () => signInWithGoogle(),
+  apiPost: (...a) => apiPost(...a),
   onClose: () => {
     // Returning from any panel: reopen the hotel the user came from.
     if (pendingIntent?.type === 'feedback') pendingIntent = null;
@@ -960,10 +965,14 @@ function buildReviewSectionHtml(h) {
       <label class="field-label">איך היה? *
         <textarea id="revText" rows="4" maxlength="2000" placeholder="חדרים, אוכל, ספא, נגישות ושירות — מה כדאי לדעת לפני שמזמינים? (לפחות 5 תווים, בלי פרטים אישיים או רפואיים)"></textarea>
       </label>
-      <label class="field-label">תמונות (אופציונלי, עד 4)
+      ${
+        PHOTO_UPLOADS
+          ? `<label class="field-label">תמונות (אופציונלי, עד 4)
         <input type="file" id="revPhotos" accept="image/*" multiple />
       </label>
-      <div style="font-size:13.5px;color:var(--muted);">התמונות נדחסות אוטומטית לפני ההעלאה. נא לא להעלות מסמכים אישיים, תעודות או צילומי מסך עם פרטים מזהים.</div>
+      <div style="font-size:13.5px;color:var(--muted);">התמונות נדחסות אוטומטית לפני ההעלאה. נא לא להעלות מסמכים אישיים, תעודות או צילומי מסך עם פרטים מזהים.</div>`
+          : ''
+      }
       <div class="form-error" id="revError" role="alert"></div>
       <button type="button" class="btn-primary" id="submitRevBtn">פרסום הביקורת עכשיו</button>
       <details><summary style="cursor:pointer;font-weight:700;">כללי הביקורות בקצרה</summary>${reviewRulesHtml()}</details>
@@ -1372,7 +1381,7 @@ function openHotelModal(h) {
         return;
       }
       const author = body.querySelector('#revAuthor').value.trim() || 'חבר קהילה';
-      const files = Array.from(body.querySelector('#revPhotos').files).slice(0, 4);
+      const files = Array.from(body.querySelector('#revPhotos')?.files || []).slice(0, 4);
 
       submitBtn.disabled = true;
       submitBtn.textContent = 'מעלה ביקורת...';

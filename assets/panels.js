@@ -269,7 +269,7 @@ export function createPanels(deps) {
       return;
     }
     const tab = current.tab;
-    const tabs = { feedback: 'פניות', reports: 'דיווחים', reviews: 'ביקורות' };
+    const tabs = { feedback: 'פניות', reports: 'דיווחים', reviews: 'ביקורות', codes: 'קודים' };
     bodyEl().innerHTML = `
       <div class="panel-tabs">${Object.entries(tabs)
         .map(([k, v]) => `<button type="button" class="panel-tab ${k === tab ? 'active' : ''}" data-tab="${k}">${v}</button>`)
@@ -285,6 +285,7 @@ export function createPanels(deps) {
     try {
       if (tab === 'feedback') await renderAdminFeedback(target);
       else if (tab === 'reports') await renderAdminReports(target);
+      else if (tab === 'codes') await renderAdminCodes(target);
       else renderAdminReviews(target);
     } catch (err) {
       target.innerHTML = `<div class="panel-empty">שגיאה בטעינה: ${escapeHtml(err?.message || err)}</div>`;
@@ -411,6 +412,73 @@ export function createPanels(deps) {
     wireReviewActions(target);
   }
 
+  /** Community invite codes: one per community, with how many members joined with each. */
+  async function renderAdminCodes(target) {
+    const send = async (body) => {
+      const { ok, data } = await deps.apiPost('/api/admin-codes', body);
+      if (!ok) throw new Error(data.error || 'הפעולה נכשלה. נסו שוב.');
+      return data.codes;
+    };
+    const draw = (codes) => {
+      const total = codes.reduce((n, c) => n + c.joins, 0);
+      target.innerHTML = `
+        <div class="panel-sub">${total} חברים הצטרפו עם קוד. נשמר רק המספר הכולל לכל קהילה, לא מי הצטרף מאיפה.</div>
+        <form id="codeForm" class="code-form">
+          <input type="text" id="codeLabel" maxlength="40" required aria-label="שם הקהילה" placeholder="שם הקהילה, למשל: וואטסאפ דרום" />
+          <input type="text" id="codeText" minlength="5" maxlength="40" required autocomplete="off" aria-label="קוד" placeholder="קוד, לפחות 5 תווים" />
+          <button type="submit" class="btn-auth">הוספת קוד</button>
+          <div id="codeErr" class="code-err" role="alert"></div>
+        </form>
+        <div class="panel-list">${
+          codes.length
+            ? codes
+                .map(
+                  (c) => `
+          <div class="fb-item code-item ${c.active ? '' : 'paused'}" data-id="${escapeHtml(c.id)}">
+            <div class="fb-head"><strong>${escapeHtml(c.label)}</strong><span class="code-joins">${Number(c.joins)} הצטרפו</span></div>
+            ${c.code ? `<div>קוד: <bdi class="code-text">${escapeHtml(c.code)}</bdi>${c.active ? '' : ' (מושהה)'}</div>` : ''}
+            ${
+              c.id === 'default'
+                ? ''
+                : `<div class="review-actions">
+              <button type="button" class="btn-report code-toggle">${c.active ? 'השהיה' : 'הפעלה מחדש'}</button>
+              ${c.joins ? '' : '<button type="button" class="btn-del-rev code-del">מחיקה</button>'}
+            </div>`
+            }
+          </div>`
+                )
+                .join('')
+            : '<div class="panel-empty">עדיין אין קודים. הוסיפו קוד לכל קהילה ושתפו אותו רק בה.</div>'
+        }</div>`;
+      const run = async (btn, body) => {
+        btn.disabled = true;
+        try {
+          draw(await send(body));
+        } catch (err) {
+          btn.disabled = false;
+          target.querySelector('#codeErr').textContent = err.message;
+        }
+      };
+      const form = target.querySelector('#codeForm');
+      form.onsubmit = (e) => {
+        e.preventDefault();
+        run(form.querySelector('button'), {
+          action: 'add',
+          label: target.querySelector('#codeLabel').value,
+          code: target.querySelector('#codeText').value,
+        });
+      };
+      target.querySelectorAll('.code-item').forEach((el) => {
+        const c = codes.find((x) => x.id === el.dataset.id);
+        const toggle = el.querySelector('.code-toggle');
+        if (toggle) toggle.onclick = () => run(toggle, { action: 'setActive', id: c.id, active: !c.active });
+        const del = el.querySelector('.code-del');
+        if (del) del.onclick = () => confirm(`למחוק את הקוד של "${c.label}"?`) && run(del, { action: 'remove', id: c.id });
+      });
+    };
+    draw(await send({ action: 'list' }));
+  }
+
   function openHotelById(id) {
     const h = getHotels().find((x) => String(x.id) === String(id));
     if (h) {
@@ -433,7 +501,7 @@ export function createPanels(deps) {
   function refresh() {
     if (!current) return;
     if (current.kind === 'mine' && !document.querySelector('#pBody .ed-text')) renderMine();
-    if (current.kind === 'admin' && current.tab !== 'feedback') renderAdmin();
+    if (current.kind === 'admin' && current.tab !== 'feedback' && current.tab !== 'codes') renderAdmin();
     if (current.kind === 'feedback' && !current.sent && !document.getElementById('fbMessage')?.value) renderFeedbackForm();
   }
 

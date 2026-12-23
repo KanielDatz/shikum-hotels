@@ -4,12 +4,12 @@
  * Zero-PHI community member verification gatekeeper:
  * - NEVER requests or accepts disability cards, Israeli IDs, or medical documents.
  * - Verifies the user's Firebase Auth ID token.
- * - Validates the closed-group community invite code (timing-safe) + community screening answer.
+ * - Validates the closed-group community invite code (codes are managed in the admin panel) + community screening answer.
  * - Writes `verified: true` to `users/{uid}` in Firestore using Firebase Admin SDK.
  */
 
-const crypto = require("crypto");
 const { getFirebaseAdmin, parseBody, authenticate } = require("./_lib/firebase");
+const { findActiveCode, anyActiveCode } = require("./_lib/codes");
 
 const DEFAULT_SCREENING_ANSWERS = [
   "אשת טורס",
@@ -19,17 +19,6 @@ const DEFAULT_SCREENING_ANSWERS = [
   "eshet",
   "flying carpet",
 ];
-
-function timingSafeEqualString(a, b) {
-  const bufA = Buffer.from(String(a), "utf8");
-  const bufB = Buffer.from(String(b), "utf8");
-  if (bufA.length !== bufB.length) {
-    // Perform dummy comparison to keep timing uniform
-    crypto.timingSafeEqual(bufA, bufA);
-    return false;
-  }
-  return crypto.timingSafeEqual(bufA, bufB);
-}
 
 function normalizeText(value) {
   return String(value || "")
@@ -74,13 +63,6 @@ function createVerifyHandler({ getAdmin = getFirebaseAdmin, env = process.env } 
       return res.status(405).json({ error: "Method not allowed" });
     }
 
-    const expectedCode = String(env.COMMUNITY_INVITE_CODE || "").trim();
-    if (!expectedCode) {
-      return res.status(503).json({
-        error: "מנגנון האימות הקהילתי טרם הוגדר בשרת (חסר COMMUNITY_INVITE_CODE).",
-      });
-    }
-
     // Sign-in is checked first, so the invite code cannot be guessed anonymously.
     const ctx = await authenticate(req, res, getAdmin, env);
     if (!ctx) return;
@@ -104,11 +86,11 @@ function createVerifyHandler({ getAdmin = getFirebaseAdmin, env = process.env } 
       return res.status(429).json({ error: "יותר מדי ניסיונות אימות. נסו שוב בעוד שעה." });
     }
 
-    const codeMatches = timingSafeEqualString(
-      inviteCode.toLowerCase(),
-      expectedCode.toLowerCase()
-    );
-    if (!codeMatches) {
+    const matchedCode = await findActiveCode(db, inviteCode, env);
+    if (!matchedCode && !(await anyActiveCode(db, env))) {
+      return res.status(503).json({ error: "עדיין לא הוגדר קוד הזמנה קהילתי. פנו למנהלי האתר." });
+    }
+    if (!matchedCode) {
       await recordFailedAttempt(attemptsRef, attempts, now);
       return res.status(403).json({
         error: "קוד ההזמנה הקהילתי אינו תקין. ניתן לקבל קוד עדכני בקבוצות הזכאים הסגורות.",
@@ -122,25 +104,31 @@ function createVerifyHandler({ getAdmin = getFirebaseAdmin, env = process.env } 
       });
     }
 
-    const FieldValue = admin.firestore.FieldValue;
-
-    await db
-      .collection("users")
-      .doc(uid)
-      .set(
+    const { FieldValue } = admin.firestore;
+    const userRef = db.collection("users").doc(uid);
+    await db.runTransaction(async (tx) => {
+      const user = await tx.get(userRef);
+      const alreadyVerified = user.exists && user.data().verified === true;
+      tx.set(
+        userRef,
         {
           verified: true,
           displayName: decoded.name || "",
-          verifiedAt: FieldValue ? FieldValue.serverTimestamp() : new Date().toISOString(),
-          updatedAt: FieldValue ? FieldValue.serverTimestamp() : new Date().toISOString(),
+          verifiedAt: FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
         },
         { merge: true }
       );
+      // Counted per community only; the member's own record never says which code was used.
+      if (!alreadyVerified) {
+        tx.set(db.collection("community_codes").doc(matchedCode), { joins: FieldValue.increment(1) }, { merge: true });
+      }
+    });
 
     return res.status(200).json({
       verified: true,
       uid,
-      message: "האימות הקהילתי הושלם בהצלחה! כעת ניתן לפרסם ביקורות ותמונות.",
+      message: "האימות הקהילתי הושלם בהצלחה! כעת ניתן לפרסם ביקורות.",
     });
   };
 }
@@ -148,5 +136,4 @@ function createVerifyHandler({ getAdmin = getFirebaseAdmin, env = process.env } 
 const handler = createVerifyHandler();
 handler.createVerifyHandler = createVerifyHandler;
 handler.isScreeningAnswerValid = isScreeningAnswerValid;
-handler.timingSafeEqualString = timingSafeEqualString;
 module.exports = handler;
