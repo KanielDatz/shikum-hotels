@@ -12,6 +12,7 @@
 
 import { createPanels } from './panels.js';
 import { AGENCIES, PERSONAL_AREA_URL } from './agencies.mjs';
+import { VIEW_SITES, viewUrls } from './view-links.mjs';
 import { createSavedStore, createSavedUi } from './saved.mjs';
 
 const STORAGE_KEY = 'shikum_community_reviews_v1';
@@ -1176,19 +1177,27 @@ function renderExternal(h, data) {
   if (!strip) return;
   strip.innerHTML = EXT_SOURCES.map((src) => extCardHtml(src, data && data[src.key])).join('');
   renderExternalHero(h, data && data.google);
-  const top = document.getElementById('googleTopLink');
+  const top = document.getElementById('view-google');
   if (top) {
-    top.href = safeUrl(data?.google?.url) || googleSearchUrl(h);
-    top.innerHTML = googleTopLabel(data?.google?.rating ? data.google : googleRatings[h.id]);
+    top.href = safeUrl(data?.google?.url) || viewUrls(h).google;
+    document.getElementById('viewGoogleRating').innerHTML = googleRatingHtml(data?.google?.rating ? data.google : googleRatings[h.id]);
   }
 }
 
-function googleSearchUrl(h) {
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.name || '')}`;
+/** Logo buttons to the hotel on other sites. They open in a floating window on computers. */
+function viewRowHtml(h) {
+  const urls = viewUrls(h);
+  return `
+    <nav class="view-row" aria-label="צפו במלון באתרים אחרים">
+      <span class="view-title">צפו ב:</span>
+      ${Object.entries(VIEW_SITES)
+        .map(([site, { label, icon }]) => `<a class="view-link" id="view-${site}" data-floating href="${escapeHtml(urls[site])}" target="_blank" rel="noopener noreferrer"><span class="view-logo">${icon}${site === 'google' ? `<span id="viewGoogleRating">${googleRatingHtml(googleRatings[h.id])}</span>` : ''}</span>${label}</a>`)
+        .join('')}
+    </nav>`;
 }
 
-function googleTopLabel(g) {
-  return typeof g?.rating === 'number' ? `<span class="g-star">★</span> ${g.rating.toFixed(1)} ב-Google ↗` : 'המלון ב-Google ↗';
+function googleRatingHtml(g) {
+  return typeof g?.rating === 'number' ? `<span class="g-star" aria-hidden="true">★</span>${g.rating.toFixed(1)}` : '';
 }
 
 async function loadExternalReviews(h) {
@@ -1205,7 +1214,7 @@ async function loadExternalReviews(h) {
   }
   if (!data) {
     // Static preview without serverless functions: link-only fallback
-    data = { google: { status: 'link', url: googleSearchUrl(h) } };
+    data = { google: { status: 'link', url: viewUrls(h).google } };
   } else {
     externalCache.set(h.id, data);
     if (data.google && data.google.status === 'ok' && typeof data.google.rating === 'number') {
@@ -1363,8 +1372,8 @@ function openHotelModal(h) {
     ${contactBlock}
     <div class="action-row">
       <button type="button" class="btn-book" data-book="${Number(h.id)}">להזמנה דרך ${escapeHtml(h.agency)}</button>
-      <a class="btn-google" id="googleTopLink" data-floating href="${googleSearchUrl(h)}" target="_blank" rel="noopener noreferrer">${googleTopLabel(googleRatings[h.id])}</a>
     </div>
+    ${viewRowHtml(h)}
     <section class="saved-box" id="savedBox" aria-label="הרשימה שלי"></section>
 
     <div class="key-facts" aria-label="פרטי המלון">

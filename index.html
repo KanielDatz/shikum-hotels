@@ -560,10 +560,16 @@
     }
     .ext-review-date { font-size: 11px; color: var(--muted); }
     .ext-empty { color: var(--muted); line-height: 1.5; flex: 1; }
-    .ext-link, .btn-google { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 48px; padding: 8px 14px; border: 1.5px solid var(--border); border-radius: 10px; background: #fff; color: var(--primary); font-size: 15.5px; font-weight: 800; text-decoration: none; }
+    .ext-link { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 48px; padding: 8px 14px; border: 1.5px solid var(--border); border-radius: 10px; background: #fff; color: var(--primary); font-size: 15.5px; font-weight: 800; text-decoration: none; }
     .ext-link { margin-top: 4px; }
-    .ext-link:hover, .btn-google:hover { border-color: var(--primary); }
-    .g-star { color: #f59e0b; font-size: 22px; line-height: 1; }
+    .ext-link:hover, .view-link:hover { border-color: var(--primary); }
+    .view-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; }
+    .view-title { grid-column: 1 / -1; font-size: 15px; font-weight: 700; }
+    .view-link { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 60px; padding: 8px 4px; border: 1.5px solid var(--border); border-radius: 10px; background: #fff; color: var(--text); font-size: clamp(12.5px, 3.6vw, 14.5px); font-weight: 700; text-decoration: none; white-space: nowrap; }
+    .view-logo, .view-logo > span { display: inline-flex; align-items: center; gap: 4px; }
+    .view-logo > span:empty { display: none; }
+    .view-logo svg { display: block; flex: none; }
+    .g-star { color: #f59e0b; font-size: 20px; line-height: 1; }
     .checkbox-row label[hidden] { display: none; }
     .card-marks { font-size: 14px; white-space: nowrap; }
     .card-marks > span, .saved-row [data-field="favorite"] > span { color: #dc2626; }
@@ -597,7 +603,7 @@
     #bookingBody { display: grid; gap: 10px; }
     .booking-hotel { margin: 0; font-weight: 700; }
     .booking-note { margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
-    .booking-alt bdi, .btn-google { white-space: nowrap; }
+    .booking-alt bdi { white-space: nowrap; }
     .booking-main, .booking-alt { display: flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; text-align: center; }
     .booking-alt { min-height: 48px; padding: 8px 12px; border: 1.5px solid var(--border); border-radius: 10px; color: var(--primary); font-weight: 700; overflow-wrap: anywhere; }
     .multi { position: relative; min-width: 0; }
