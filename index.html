@@ -285,9 +285,9 @@
     .hotel-meta { font-size: 14.5px; color: var(--muted); overflow-wrap: break-word; }
     .hotel-card:focus-visible { outline: 3px solid #b45309; outline-offset: 2px; }
     .card-rating { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; white-space: nowrap; font-size: 12px; font-weight: 700; }
-    .r-community { color: #b45309; font-size: 13px; }
+    .r-community { color: #b45309; font-size: 17px; }
     .r-community small { font-weight: 600; color: #92400e; }
-    .r-google { color: #475569; background: #f1f5f9; border-radius: 6px; padding: 1px 6px; font-size: 11.5px; }
+    .r-google { color: #475569; background: #f1f5f9; border-radius: 6px; padding: 2px 8px; font-size: 14px; }
     .r-none { color: var(--muted); font-weight: 500; font-size: 11.5px; }
     .badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; min-width: 0; }
     .badge {
@@ -545,10 +545,11 @@
       width: 20px; height: 20px; border-radius: 5px; color: #fff;
       display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800;
     }
-    .ext-rating { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
-    .ext-rating strong { font-size: 20px; color: #0f172a; }
-    .ext-rating span:last-child { color: var(--muted); font-size: 11.5px; }
-    .stars { color: #f59e0b; letter-spacing: 1px; }
+    .ext-rating { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .ext-rating strong { font-size: 26px; line-height: 1; color: #0f172a; }
+    .ext-rating .stars { font-size: 26px; }
+    .ext-rating span:last-child { color: var(--muted); font-size: 14px; }
+    .stars { color: #f59e0b; letter-spacing: 1px; font-size: 22px; line-height: 1; white-space: nowrap; }
     .ext-ranking { font-size: 11.5px; color: #047857; font-weight: 600; }
     .ext-summary { line-height: 1.5; background: #f8fafc; border-radius: 8px; padding: 6px 8px; }
     .ext-review { border-top: 1px solid var(--border); padding-top: 6px; }
@@ -560,8 +561,37 @@
     }
     .ext-review-date { font-size: 11px; color: var(--muted); }
     .ext-empty { color: var(--muted); line-height: 1.5; flex: 1; }
-    .ext-link { color: var(--primary); font-weight: 600; text-decoration: none; margin-top: auto; padding-top: 4px; }
-    .ext-link:hover { text-decoration: underline; }
+    .ext-link, .btn-google { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 48px; padding: 8px 14px; border: 1.5px solid var(--border); border-radius: 10px; background: #fff; color: var(--primary); font-size: 15.5px; font-weight: 800; text-decoration: none; }
+    .ext-link { margin-top: 4px; }
+    .ext-link:hover, .btn-google:hover { border-color: var(--primary); }
+    .g-star { color: #f59e0b; font-size: 22px; line-height: 1; }
+    .action-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .action-row > * { flex: 1 1 150px; min-width: 0; }
+    .btn-book, .booking-main { min-height: 48px; padding: 8px 14px; border: 0; border-radius: 10px; background: var(--primary); color: #fff; font: inherit; font-size: 15.5px; font-weight: 800; cursor: pointer; }
+    .agency-link { border: 0; background: none; padding: 0; font: inherit; color: var(--accent-dark); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .hotel-meta .agency-link { padding: 6px 0; margin: -6px 0; }
+    /* Touch: the name sits mid-card, where people tap to open the hotel */
+    @media (pointer: coarse) { .hotel-card .agency-link { pointer-events: none; color: inherit; font-weight: inherit; text-decoration: none; } }
+    .booking-dialog { width: min(440px, calc(100vw - 24px)); max-height: 92dvh; border: 0; border-radius: 16px; padding: 16px; color: var(--text); box-shadow: 0 20px 60px rgba(15,23,42,.35); }
+    .booking-dialog::backdrop { background: rgba(15,23,42,.55); }
+    .booking-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .booking-head h2 { margin: 0; font-size: 21px; color: var(--primary-dark); }
+    #bookingBody { display: grid; gap: 10px; }
+    .booking-hotel { margin: 0; font-weight: 700; }
+    .booking-note { margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
+    .booking-alt bdi, .btn-google { white-space: nowrap; }
+    .booking-main, .booking-alt { display: flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; text-align: center; }
+    .booking-alt { min-height: 48px; padding: 8px 12px; border: 1.5px solid var(--border); border-radius: 10px; color: var(--primary); font-weight: 700; overflow-wrap: anywhere; }
+    .multi { position: relative; min-width: 0; }
+    .multi summary { list-style: none; cursor: pointer; display: grid; gap: 4px; }
+    .multi summary::-webkit-details-marker { display: none; }
+    .multi-label { font-size: 14px; font-weight: 700; color: var(--primary-dark); }
+    .multi-value { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 10px; background: #fff; font-size: 16px; }
+    .multi-value::after { content: '▾'; color: var(--muted); }
+    .multi.active .multi-value { border-color: var(--primary); font-weight: 700; }
+    .multi-menu { position: absolute; z-index: 700; inset-inline-start: 0; min-width: 100%; margin-top: 4px; padding: 6px; background: #fff; border: 1.5px solid var(--border); border-radius: 10px; box-shadow: 0 10px 30px rgba(15,23,42,.18); }
+    .multi-menu label { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 8px; font-size: 16px; white-space: nowrap; cursor: pointer; }
+    .filters .multi-menu input { width: 20px; height: 20px; min-height: 0; padding: 0; accent-color: var(--accent); }
     .skeleton-line { height: 10px; border-radius: 4px; background: linear-gradient(90deg,#eef2f7,#f8fafc,#eef2f7); background-size: 200% 100%; animation: shimmer 1.2s infinite; }
     .skeleton-line.short { width: 60%; }
     @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
@@ -665,7 +695,7 @@
     .steps li.done::before { content: "✓"; background: var(--accent); color: #fff; }
     .rules-list { margin: 0; padding-inline-start: 20px; font-size: 14.5px; line-height: 1.6; color: var(--text); }
     .form-error { color: #b91c1c; font-size: 14.5px; font-weight: 700; min-height: 1.2em; }
-    .stars-input button { background: none; border: 0; font-size: 34px; line-height: 1; min-width: 44px; min-height: 44px; cursor: pointer; color: #94a3b8; padding: 4px; }
+    .stars-input button { background: none; border: 0; flex: 0 1 60px; min-width: 0; font-size: clamp(34px, 11vw, 46px); line-height: 1; min-height: 52px; cursor: pointer; color: #94a3b8; padding: 4px; }
     .stars-input button.active { color: #b45309; }
     .how-section h3 { margin: 18px 0 6px; font-size: 18px; color: var(--primary); }
     .how-section h3:first-child { margin-top: 0; }
@@ -783,33 +813,11 @@
         </div>
         <div class="filters-advanced" id="filtersAdvanced">
         <div class="filter-row">
-          <div class="field"><label for="regionSelect">אזור</label>
-          <select id="regionSelect">
-            <option value="">כל האזורים</option>
-            <option value="אילת">אילת</option>
-            <option value="ים המלח">ים המלח</option>
-            <option value="טבריה והכנרת">טבריה והכנרת</option>
-            <option value="צפון">צפון</option>
-            <option value="ירושלים והסביבה">ירושלים והסביבה</option>
-            <option value="מרכז">מרכז</option>
-            <option value="דרום">דרום</option>
-          </select></div>
-          <div class="field"><label for="boardSelect">בסיס אירוח</label>
-          <select id="boardSelect">
-            <option value="">כל סוגי האירוח</option>
-            <option value="הכול כלול">הכול כלול</option>
-            <option value="פנסיון מלא">פנסיון מלא</option>
-            <option value="חצי פנסיון">חצי פנסיון</option>
-            <option value="לינה וארוחת בוקר">לינה וארוחת בוקר</option>
-          </select></div>
+          <details class="multi" data-filter="region"></details>
+          <details class="multi" data-filter="board"></details>
         </div>
         <div class="filter-row">
-          <div class="field"><label for="agencySelect">חברת תיירות</label>
-          <select id="agencySelect">
-            <option value="">כל חברות התיירות</option>
-            <option value="אשת טורס">אשת טורס</option>
-            <option value="השטיח המעופף">השטיח המעופף</option>
-          </select></div>
+          <details class="multi" data-filter="agency"></details>
           <div class="field"><label for="sortSelect">מיון</label>
           <select id="sortSelect">
             <option value="name">שם המלון</option>
@@ -849,6 +857,14 @@
   </footer>
 
   <!-- How it works / transparency -->
+  <dialog class="booking-dialog" id="bookingDialog" aria-labelledby="bookingTitle">
+    <div class="booking-head">
+      <h2 id="bookingTitle"></h2>
+      <button type="button" class="close-btn" id="closeBooking" aria-label="סגירה">✕</button>
+    </div>
+    <div id="bookingBody"></div>
+  </dialog>
+
   <div class="modal-backdrop" id="howModal">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="howTitle">
       <div class="modal-header">
