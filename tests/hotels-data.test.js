@@ -17,3 +17,16 @@ test("every hotel's agency has booking contacts", async () => {
     assert.match(a.email, /^[^@\s]+@[^@\s]+\.co\.il$/);
   }
 });
+
+test("every hotel has accessibility details from its official page", () => {
+  const always = ["accessibleShower", "accessibleToilet", "accessibleBalcony", "poolAccess", "accessibleParking"];
+  const known = [...always, "accessibleRooms", "elevator", "note"];
+  for (const h of HOTELS) {
+    const a = h.accessibility || {};
+    for (const k of always) assert.ok(k in a, `${h.name}: ${k}`);
+    for (const [k, v] of Object.entries(a)) {
+      assert.ok(known.includes(k), `${h.name}: ${k}`);
+      assert.ok(typeof v === "boolean" || (typeof v === "string" && v.trim().length > 2), `${h.name}: ${k}`);
+    }
+  }
+});

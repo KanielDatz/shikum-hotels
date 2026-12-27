@@ -1,5 +1,5 @@
 /**
- * Full-screen panels: "My reviews", admin panel, and the feedback inbox form.
+ * Full-screen panels: "My list", "My reviews", admin panel, and the feedback inbox form.
  * Dependencies are injected from app.js so this module holds no data of its own.
  */
 
@@ -30,9 +30,9 @@ function toDateText(ts) {
 }
 
 export function createPanels(deps) {
-  const { cloud, getHotels, getAllReviews, reviewItemHtml, wireReviewActions, escapeHtml, openHotelModal, currentMonth, signIn, onClose } = deps;
+  const { cloud, getHotels, getAllReviews, reviewItemHtml, wireReviewActions, escapeHtml, openHotelModal, currentMonth, signIn, onClose, saved, savedUi } = deps;
 
-  let current = null; // { kind: 'mine' | 'admin' | 'feedback', tab?, hotelId? }
+  let current = null; // { kind: 'saved' | 'mine' | 'admin' | 'feedback', tab?, hotelId? }
   const modal = () => document.getElementById('panelModal');
   const bodyEl = () => document.getElementById('pBody');
 
@@ -64,7 +64,7 @@ export function createPanels(deps) {
     if (!cloud.user) {
       return `<div class="panel-empty" style="text-align:start;">
         <p><strong>עוד רגע — הנה בדיוק למה מתחברים:</strong></p>
-        <p>גלישה, חיפוש וקריאת ביקורות פתוחים לכולם בלי התחברות. התחברות עם Google נדרשת רק כדי לשלוח פנייה או לכתוב ביקורת — כדי למנוע ספאם, וכדי שתוכלו לעקוב אחרי הפנייה ולערוך או למחוק את מה שכתבתם. נשמרים רק שם התצוגה ומזהה החשבון. לא מבקשים תעודת זהות, תעודת נכה או מידע רפואי.</p>
+        <p>גלישה, חיפוש וקריאת ביקורות פתוחים לכולם בלי התחברות. התחברות עם Google נדרשת רק כדי לשלוח פנייה, לכתוב ביקורת או לשמור מלונות — כדי למנוע ספאם, וכדי שתוכלו לעקוב אחרי הפנייה ולערוך או למחוק את מה שכתבתם. נשמרים רק שם התצוגה ומזהה החשבון. לא מבקשים תעודת זהות, תעודת נכה או מידע רפואי.</p>
         <p>אחרי ההתחברות תחזרו בדיוק לטופס הזה, עם המלון שבחרתם.</p>
         <button type="button" class="btn-primary" id="panelSignIn">התחברות עם Google — וחוזרים לכאן</button>
       </div>`;
@@ -75,6 +75,75 @@ export function createPanels(deps) {
   function wireSignIn() {
     const b = document.getElementById('panelSignIn');
     if (b) b.onclick = signIn;
+  }
+
+  // ---------------------------------------------------------------- My list
+  function openSaved(tab = 'all') {
+    open('saved', 'הרשימה שלי', { tab });
+    renderSaved();
+  }
+
+  function savedLists() {
+    const all = getHotels().filter((h) => saved.has(h.id)).sort((a, b) => a.name.localeCompare(b.name, 'he'));
+    return {
+      all: ['הכול', all],
+      favorite: ['מועדפים', all.filter((h) => saved.get(h.id).favorite)],
+      wish: ['רוצה לבקר', all.filter((h) => saved.get(h.id).wish)],
+    };
+  }
+
+  function renderSaved() {
+    const gate = needsCloudHtml();
+    if (gate) {
+      bodyEl().innerHTML = gate;
+      wireSignIn();
+      return;
+    }
+    const lists = savedLists();
+    const items = lists[current.tab][1];
+    current.shown = `${saved.state()}:${items.map((h) => h.id)}`;
+    const empty = {
+      loading: 'טוען...',
+      error: 'לא הצלחנו לטעון את הרשימה. נסו שוב מאוחר יותר.',
+    }[saved.state()] || (lists.all[1].length ? 'אין כאן מלונות.' : 'עדיין לא שמרתם מלונות. פתחו מלון ולחצו על ״מועדפים״ או על ״רוצה לבקר״.');
+    bodyEl().innerHTML = `
+      <div class="panel-tabs">${Object.entries(lists)
+        .map(([k, [label, l]]) => `<button type="button" data-tab="${k}" class="panel-tab ${k === current.tab ? 'active' : ''}">${label} (<span>${l.length}</span>)</button>`)
+        .join('')}</div>
+      <div class="panel-list">${
+        items.length
+          ? items
+              .map(
+                (h) => `
+          <div class="saved-item">
+            <button type="button" class="saved-open" data-open="${Number(h.id)}">${escapeHtml(h.name)}</button>
+            <div class="saved-sub">${escapeHtml(h.primaryRegion)} • ${escapeHtml(h.boardType)} • ${escapeHtml(h.agency)}</div>
+            <div class="saved-box" data-box="${Number(h.id)}"></div>
+          </div>`
+              )
+              .join('')
+          : `<div class="panel-empty">${empty}</div>`
+      }</div>
+      <p class="saved-private">הרשימה וההערות פרטיות: משתמשים אחרים לא רואים אותן, וגם לא פאנל הניהול.</p>`;
+    bodyEl().querySelectorAll('[data-tab]').forEach((b) => {
+      b.onclick = () => openSaved(b.dataset.tab);
+    });
+    bodyEl().querySelectorAll('[data-open]').forEach((b) => {
+      b.onclick = () => openHotelById(b.dataset.open);
+    });
+    bodyEl().querySelectorAll('[data-box]').forEach((box) => savedUi.mount(box, box.dataset.box));
+  }
+
+  /** The saved list changed. Rebuilds only when other hotels should show, and never over a note being written. */
+  function refreshSaved() {
+    if (current?.kind !== 'saved') return;
+    if (!cloud.user) return renderSaved();
+    const lists = savedLists();
+    const same = current.shown === `${saved.state()}:${lists[current.tab][1].map((h) => h.id)}`;
+    if (!same && ![...bodyEl().querySelectorAll('[data-box]')].some(savedUi.isEditing)) return renderSaved();
+    bodyEl().querySelectorAll('[data-tab] span').forEach((el) => {
+      el.textContent = lists[el.parentElement.dataset.tab][1].length;
+    });
   }
 
   // ---------------------------------------------------------------- My reviews
@@ -510,6 +579,8 @@ export function createPanels(deps) {
     refresh,
     openFeedback,
     openAdmin,
+    openSaved: () => openSaved(),
+    refreshSaved,
     openMine: () => {
       open('mine', 'הביקורות והפניות שלי');
       renderMine();
