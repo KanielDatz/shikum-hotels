@@ -11,6 +11,7 @@
  */
 
 import { createPanels } from './panels.js';
+import { AGENCIES, PERSONAL_AREA_URL } from './agencies.mjs';
 
 const STORAGE_KEY = 'shikum_community_reviews_v1';
 const FIREBASE_CDN_VERSION = '10.14.1';
@@ -22,7 +23,8 @@ let googleRatings = {}; // hotelId -> { rating, count } from /api/google-ratings
 let stays = {}; // `${userId}_${hotelId}` -> { method }, merged by recomputeStays()
 let publicStays = {}; // from /api/verified-stays: only stays that have a published review
 let liveStays = {}; // from Firestore: the signed-in user's own stays, or all of them for admins
-let selectedEntitlement = '';
+// Multi-choice filters: options in one group are alternatives, groups narrow each other.
+const picks = { region: new Set(), board: new Set(), agency: new Set(), ent: new Set() };
 // Where the user was headed when a login/verification gate appeared, so we can
 // return them there instead of dropping them back on the homepage.
 let pendingIntent = null; // { type: 'review', hotelId } | { type: 'feedback', hotelId }
@@ -34,7 +36,7 @@ let currentView = 'map';
 // Honest data provenance: fill in when the hotel list is re-verified against
 // the Rehabilitation Division publications. Empty = not yet entered, and the
 // UI says so instead of inventing a date.
-const DATA_LAST_UPDATED = '20.12.2026'; // all 103 hotels and agencies matched shikum.mod.gov.il/hotels
+const DATA_LAST_UPDATED = '27.12.2026'; // hotels, agencies, board and entitlements matched shikum.mod.gov.il/hotels
 const DATA_SOURCE_LABEL = 'קטלוג המלונות של אגף השיקום (shikum.mod.gov.il/hotels)';
 
 // Firebase runtime state
@@ -460,15 +462,9 @@ function currentFilterParams() {
   const params = new URLSearchParams();
   const q = document.getElementById('searchInput').value.trim();
   if (q) params.set('q', q);
-  const map = [
-    ['regionSelect', 'region'], ['boardSelect', 'board'],
-    ['agencySelect', 'agency'], ['sortSelect', 'sort'],
-  ];
-  map.forEach(([id, key]) => {
-    const v = document.getElementById(id).value;
-    if (v && !(key === 'sort' && v === 'name')) params.set(key, v);
-  });
-  if (selectedEntitlement) params.set('ent', selectedEntitlement);
+  Object.entries(picks).forEach(([key, set]) => set.forEach((v) => params.append(key, v)));
+  const sort = document.getElementById('sortSelect').value;
+  if (sort !== 'name') params.set('sort', sort);
   if (document.getElementById('glattOnly').checked) params.set('glatt', '1');
   if (document.getElementById('newOnly').checked) params.set('new', '1');
   if (activeModalHotel) params.set('hotel', String(activeModalHotel.id));
@@ -492,16 +488,13 @@ function applyUrlParams() {
   try {
     const params = new URLSearchParams(window.location.search);
     document.getElementById('searchInput').value = params.get('q') || '';
-    const setIfValid = (id, value) => {
-      const el = document.getElementById(id);
-      if (value && [...el.options].some((o) => o.value === value)) el.value = value;
-      else if (!value) el.value = id === 'sortSelect' ? 'name' : '';
-    };
-    setIfValid('regionSelect', params.get('region'));
-    setIfValid('boardSelect', params.get('board'));
-    setIfValid('agencySelect', params.get('agency'));
-    setIfValid('sortSelect', params.get('sort'));
-    selectedEntitlement = params.get('ent') || '';
+    Object.entries(picks).forEach(([key, set]) => {
+      set.clear();
+      params.getAll(key).filter((v) => filterOptions(key).includes(v)).forEach((v) => set.add(v));
+    });
+    const sortEl = document.getElementById('sortSelect');
+    sortEl.value = params.get('sort') || 'name';
+    if (!sortEl.value) sortEl.value = 'name';
     document.getElementById('glattOnly').checked = params.get('glatt') === '1';
     document.getElementById('newOnly').checked = params.get('new') === '1';
     setView(params.get('view') === 'list' ? 'list' : 'map', { sync: false });
@@ -534,41 +527,84 @@ L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
 const clusterGroup = L.markerClusterGroup();
 map.addLayer(clusterGroup);
 
+const MULTI_FILTERS = {
+  region: { label: 'אזור', all: 'כל האזורים', field: 'primaryRegion', order: ['אילת', 'ים המלח', 'טבריה והכנרת', 'צפון', 'ירושלים והסביבה', 'מרכז', 'דרום'] },
+  board: { label: 'בסיס אירוח', all: 'כל סוגי האירוח', field: 'boardType', order: ['הכול כלול', 'פנסיון מלא', 'חצי פנסיון', 'לינה וארוחת בוקר'] },
+  agency: { label: 'חברת תיירות', all: 'שתי החברות', field: 'agency', order: Object.keys(AGENCIES) },
+};
+
+function filterOptions(key) {
+  if (MULTI_FILTERS[key]) return MULTI_FILTERS[key].order;
+  return [...new Set(HOTELS.flatMap((h) => h.entitlements || []))].sort((a, b) => a.localeCompare(b, 'he'));
+}
+
+/** Dropdowns with checkboxes for region, board and agency. */
+function initMultiFilters() {
+  Object.entries(MULTI_FILTERS).forEach(([key, f]) => {
+    const el = document.querySelector(`.multi[data-filter="${key}"]`);
+    el.innerHTML = `<summary><span class="multi-label">${f.label}</span><span class="multi-value"></span></summary>
+      <div class="multi-menu" role="group" aria-label="${f.label}">${f.order
+        .map((v) => `<label><input type="checkbox" value="${escapeHtml(v)}" /> ${escapeHtml(v)}</label>`)
+        .join('')}</div>`;
+    el.onchange = (e) => {
+      if (e.target.checked) picks[key].add(e.target.value);
+      else picks[key].delete(e.target.value);
+      render({ fitMap: true });
+    };
+    el.addEventListener('toggle', () => {
+      if (el.open) document.querySelectorAll('.multi[open]').forEach((o) => { if (o !== el) o.open = false; });
+    });
+  });
+  document.addEventListener('click', (e) => {
+    document.querySelectorAll('.multi[open]').forEach((o) => { if (!o.contains(e.target)) o.open = false; });
+  });
+  document.addEventListener('keydown', (e) => {
+    const open = e.key === 'Escape' && document.querySelector('.multi[open]');
+    if (!open) return;
+    open.open = false;
+    open.querySelector('summary').focus();
+  });
+}
+
 function populateEntitlementFilters() {
   const chips = document.getElementById('entitlementChips');
-  const set = new Set();
-  HOTELS.forEach((h) => (h.entitlements || []).forEach((e) => set.add(e)));
-  const ordered = Array.from(set).sort((a, b) => a.localeCompare(b, 'he'));
-  if (selectedEntitlement && !set.has(selectedEntitlement)) selectedEntitlement = '';
   chips.innerHTML = '';
-  ['', ...ordered].forEach((ent) => {
+  ['', ...filterOptions('ent')].forEach((ent) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'ent-chip';
     btn.dataset.ent = ent;
     btn.textContent = ent || 'כל סוגי הזכאות';
-    btn.setAttribute('aria-pressed', String(selectedEntitlement === ent));
     btn.onclick = () => {
-      selectedEntitlement = selectedEntitlement === ent ? '' : ent;
+      if (!ent) picks.ent.clear();
+      else if (!picks.ent.delete(ent)) picks.ent.add(ent);
       render({ fitMap: true });
     };
     chips.appendChild(btn);
   });
+  syncFilterControls();
 }
 
-function syncEntitlementChipState() {
+function syncFilterControls() {
   document.querySelectorAll('#entitlementChips .ent-chip').forEach((btn) => {
-    btn.setAttribute('aria-pressed', String(btn.dataset.ent === selectedEntitlement));
+    const on = btn.dataset.ent ? picks.ent.has(btn.dataset.ent) : picks.ent.size === 0;
+    btn.setAttribute('aria-pressed', String(on));
+  });
+  Object.entries(MULTI_FILTERS).forEach(([key, f]) => {
+    const el = document.querySelector(`.multi[data-filter="${key}"]`);
+    const chosen = f.order.filter((v) => picks[key].has(v));
+    el.querySelectorAll('input').forEach((i) => { i.checked = picks[key].has(i.value); });
+    el.querySelector('.multi-value').textContent = chosen.length > 1 ? `${chosen.length} נבחרו` : chosen[0] || f.all;
+    el.classList.toggle('active', chosen.length > 0);
   });
 }
 
 function clearFilters() {
   document.getElementById('searchInput').value = '';
-  ['regionSelect', 'boardSelect', 'agencySelect'].forEach((id) => { document.getElementById(id).value = ''; });
+  Object.values(picks).forEach((set) => set.clear());
   document.getElementById('sortSelect').value = 'name';
   document.getElementById('glattOnly').checked = false;
   document.getElementById('newOnly').checked = false;
-  selectedEntitlement = '';
   render({ fitMap: true });
 }
 
@@ -587,15 +623,11 @@ function fitMapToHotels(list) {
 
 function render({ fitMap = false } = {}) {
   const q = document.getElementById('searchInput').value.trim().toLowerCase();
-  const region = document.getElementById('regionSelect').value;
-  const board = document.getElementById('boardSelect').value;
-  const agency = document.getElementById('agencySelect').value;
-  const ent = selectedEntitlement;
   const sort = document.getElementById('sortSelect').value;
   const glatt = document.getElementById('glattOnly').checked;
   const isNew = document.getElementById('newOnly').checked;
 
-  syncEntitlementChipState();
+  syncFilterControls();
   updateFiltersCount();
 
   const filtered = HOTELS.filter((h) => {
@@ -610,10 +642,8 @@ function render({ fitMap = false } = {}) {
     ) {
       return false;
     }
-    if (region && h.primaryRegion !== region) return false;
-    if (board && h.boardType !== board) return false;
-    if (agency && h.agency !== agency) return false;
-    if (ent && !(h.entitlements || []).includes(ent)) return false;
+    if (Object.entries(MULTI_FILTERS).some(([key, f]) => picks[key].size && !picks[key].has(h[f.field]))) return false;
+    if (picks.ent.size && !(h.entitlements || []).some((e) => picks.ent.has(e))) return false;
     if (glatt && !h.kosherGlatt) return false;
     if (isNew && !h.isNew) return false;
     return true;
@@ -635,7 +665,7 @@ function render({ fitMap = false } = {}) {
     subtitle.textContent = `${HOTELS.length} מלונות ושירותים מאושרים • סינון לפי זכאות ואזור • חוויות מהקהילה`;
   }
   const activeLabels = [
-    q && `חיפוש: ${q}`, region, board, agency, ent,
+    q && `חיפוש: ${q}`, ...Object.values(picks).map((set) => [...set].join(' או ')),
     glatt && 'כשרות גלאט', isNew && 'חדש להזמנות',
   ].filter(Boolean);
   const summaryEl = document.getElementById('activeSummary');
@@ -699,7 +729,7 @@ function render({ fitMap = false } = {}) {
             <div class="hotel-name">${escapeHtml(h.name)}</div>
             <div class="card-rating">${cardRatingHtml(h.id)}</div>
           </div>
-          <div class="hotel-meta">${escapeHtml(h.primaryRegion)} • הזמנה דרך ${escapeHtml(h.agency)}</div>
+          <div class="hotel-meta">${escapeHtml(h.primaryRegion)} • הזמנה דרך ${agencyButtonHtml(h)}</div>
           <div class="badges">
             <span class="badge ${boardClass(h.boardType)}">${escapeHtml(h.boardType)}</span>
             ${(h.entitlements || []).map((e) => `<span class="badge">${escapeHtml(e)}</span>`).join('')}
@@ -1022,7 +1052,7 @@ function extCardHtml(src, d) {
   const head = `<div class="ext-card-head"><span class="ext-logo" style="background:${src.color}">${src.icon}</span>${src.label}</div>`;
   const linkLabel = `לכל הביקורות ב-${src.label}`;
   const link = url
-    ? `<a class="ext-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${linkLabel} ↗</a>`
+    ? `<a class="ext-link" data-floating href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${linkLabel} ↗</a>`
     : '';
 
   if (!d || d.status !== 'ok') {
@@ -1128,6 +1158,19 @@ function renderExternal(h, data) {
   if (!strip) return;
   strip.innerHTML = EXT_SOURCES.map((src) => extCardHtml(src, data && data[src.key])).join('');
   renderExternalHero(h, data && data.google);
+  const top = document.getElementById('googleTopLink');
+  if (top) {
+    top.href = safeUrl(data?.google?.url) || googleSearchUrl(h);
+    top.innerHTML = googleTopLabel(data?.google?.rating ? data.google : googleRatings[h.id]);
+  }
+}
+
+function googleSearchUrl(h) {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(h.name || '')}`;
+}
+
+function googleTopLabel(g) {
+  return typeof g?.rating === 'number' ? `<span class="g-star">★</span> ${g.rating.toFixed(1)} ב-Google ↗` : 'המלון ב-Google ↗';
 }
 
 async function loadExternalReviews(h) {
@@ -1144,10 +1187,7 @@ async function loadExternalReviews(h) {
   }
   if (!data) {
     // Static preview without serverless functions: link-only fallback
-    const q = encodeURIComponent(h.name || '');
-    data = {
-      google: { status: 'link', url: `https://www.google.com/maps/search/?api=1&query=${q}` },
-    };
+    data = { google: { status: 'link', url: googleSearchUrl(h) } };
   } else {
     externalCache.set(h.id, data);
     if (data.google && data.google.status === 'ok' && typeof data.google.rating === 'number') {
@@ -1167,6 +1207,62 @@ function setPageMeta(h) {
   if (canonicalEl) canonicalEl.href = h ? `${HOME_CANONICAL}?hotel=${h.id}` : HOME_CANONICAL;
 }
 
+/** The agency's name as a button that opens the booking options. */
+function agencyButtonHtml(h) {
+  return `<button type="button" class="agency-link" data-book="${Number(h.id)}">${escapeHtml(h.agency)}</button>`;
+}
+
+function openBooking(h) {
+  const a = AGENCIES[h.agency];
+  const dialog = document.getElementById('bookingDialog');
+  document.getElementById('bookingTitle').textContent = `הזמנה דרך ${h.agency}`;
+  document.getElementById('bookingBody').innerHTML = `
+    <p class="booking-hotel">${escapeHtml(h.name)}</p>
+    <a class="booking-main" href="${PERSONAL_AREA_URL}" target="_blank" rel="noopener noreferrer">להזמנה אונליין באזור האישי ↗</a>
+    <p class="booking-note">אחרי ההזדהות באזור האישי של אגף השיקום עוברים משם לאתר ההזמנות של ${escapeHtml(h.agency)}. שם גם רואים את יתרת הימים.</p>
+    ${a ? `<a class="booking-alt" href="tel:${a.phone}">📞 הזמנה בטלפון: <bdi>${a.phone}</bdi></a>
+    <a class="booking-alt" href="mailto:${a.email}">✉️ <bdi>${a.email}</bdi></a>` : ''}
+    <a class="booking-alt" href="${escapeHtml(safeUrl(h.infoUrl))}" target="_blank" rel="noopener noreferrer">🏨 עמוד המלון באתר אגף השיקום ↗</a>
+    <p class="booking-note">באתר הזה לא מזמינים ולא משלמים.</p>`;
+  dialog.showModal();
+}
+
+/** On a computer, opens Google in a floating window beside the site; on a phone, the link opens as usual. */
+function openFloating(e, link) {
+  if (e.ctrlKey || e.metaKey || e.shiftKey || !window.matchMedia('(min-width: 861px) and (pointer: fine)').matches) return;
+  const width = 560;
+  const height = Math.min(820, window.screen.availHeight - 80);
+  const left = window.screenX + 40;
+  const win = window.open(link.href, '_blank', `popup,width=${width},height=${height},left=${left},top=${window.screenY + 60}`);
+  if (!win) return; // blocked: let the link open a normal tab
+  win.opener = null;
+  e.preventDefault();
+}
+
+function initBookingAndLinks() {
+  // Capture phase: a hotel card also opens on click and Enter.
+  const onBook = (e) => {
+    const btn = e.target.closest?.('[data-book]');
+    if (!btn) return;
+    if (e.type === 'keydown') {
+      if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
+      return;
+    }
+    e.stopPropagation();
+    const h = HOTELS.find((x) => x.id === Number(btn.dataset.book));
+    if (h) openBooking(h);
+  };
+  document.addEventListener('click', onBook, true);
+  document.addEventListener('keydown', onBook, true);
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest?.('a[data-floating]');
+    if (link) openFloating(e, link);
+  });
+  const dialog = document.getElementById('bookingDialog');
+  dialog.onclick = (e) => { if (e.target === dialog) dialog.close(); };
+  document.getElementById('closeBooking').onclick = () => dialog.close();
+}
+
 function openHotelModal(h) {
   activeModalHotel = h;
   setPageMeta(h);
@@ -1179,7 +1275,7 @@ function openHotelModal(h) {
   const focused = openForm?.contains(document.activeElement) ? document.activeElement : null;
   const scrollTop = sameHotel ? scroller.scrollTop : 0;
   document.getElementById('mTitle').textContent = h.name;
-  document.getElementById('mSub').textContent = `${h.regionRaw} • חברת תיירות: ${h.agency}`;
+  document.getElementById('mSub').textContent = h.regionRaw;
 
   const revs = getHotelReviews(h.id);
   const communityRating = getAvgRating(h.id);
@@ -1245,11 +1341,15 @@ function openHotelModal(h) {
   body.innerHTML = `
     ${photoBlock}
     ${contactBlock}
+    <div class="action-row">
+      <button type="button" class="btn-book" data-book="${Number(h.id)}">להזמנה דרך ${escapeHtml(h.agency)}</button>
+      <a class="btn-google" id="googleTopLink" data-floating href="${googleSearchUrl(h)}" target="_blank" rel="noopener noreferrer">${googleTopLabel(googleRatings[h.id])}</a>
+    </div>
 
     <div class="key-facts" aria-label="פרטי המלון">
       <div class="key-fact"><b>אזור</b><span>${escapeHtml(h.primaryRegion)}</span></div>
       <div class="key-fact"><b>בסיס אירוח</b><span>${escapeHtml(h.boardRaw)}</span></div>
-      <div class="key-fact"><b>הזמנה דרך</b><span>${escapeHtml(h.agency)}</span></div>
+      <div class="key-fact"><b>הזמנה דרך</b><span>${agencyButtonHtml(h)}</span></div>
       <div class="key-fact"><b>סוגי זכאות</b><span>${(h.entitlements || []).map((e) => escapeHtml(e)).join(' • ')}</span></div>
       ${h.kosherGlatt ? '<div class="key-fact"><b>כשרות</b><span>גלאט</span></div>' : ''}
       ${h.isNew ? '<div class="key-fact"><b>סטטוס</b><span>חדש להזמנות</span></div>' : ''}
@@ -1292,7 +1392,7 @@ function openHotelModal(h) {
     <div class="entitlement-box">
       <h3>איך מזמינים</h3>
       <div style="font-size:15.5px;line-height:1.65;">
-        <strong>הזמנה דרך:</strong> ${escapeHtml(h.agency)} — ההזמנה נעשית מול חברת התיירות, אחרי וידוא זכאות מול אגף השיקום. באתר הזה לא מזמינים ולא משלמים.
+        <strong>הזמנה דרך:</strong> ${agencyButtonHtml(h)} — ההזמנה נעשית מול חברת התיירות, אחרי וידוא זכאות מול אגף השיקום. באתר הזה לא מזמינים ולא משלמים.
         ${h.notes ? `<br/><strong>הערות:</strong> ${escapeHtml(h.notes)}` : ''}
       </div>
     </div>
@@ -1625,10 +1725,8 @@ function initDisclaimer() {
 }
 
 function updateFiltersCount() {
-  const active = ['regionSelect', 'boardSelect', 'agencySelect'].filter(
-    (id) => document.getElementById(id).value
-  ).length + ['glattOnly', 'newOnly'].filter((id) => document.getElementById(id).checked).length
-    + (selectedEntitlement ? 1 : 0);
+  const active = Object.values(picks).reduce((n, set) => n + set.size, 0)
+    + ['glattOnly', 'newOnly'].filter((id) => document.getElementById(id).checked).length;
   const el = document.getElementById('filtersCount');
   if (!el) return;
   el.textContent = String(active);
@@ -1709,7 +1807,7 @@ async function bootstrap() {
 
   // Keep Tab inside the top dialog.
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Tab') return;
+    if (e.key !== 'Tab' || document.getElementById('bookingDialog').open) return;
     const dialog = ['verifyModal', 'howModal', 'panelModal', 'hotelModal']
       .map((id) => document.getElementById(id))
       .find((m) => m.classList.contains('open'));
@@ -1726,7 +1824,7 @@ async function bootstrap() {
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
+    if (e.key !== 'Escape' || document.getElementById('bookingDialog').open) return;
     if (document.getElementById('verifyModal').classList.contains('open')) closeVerify();
     else if (howModal.classList.contains('open')) closeHow();
     else if (document.getElementById('panelModal').classList.contains('open')) {
@@ -1757,9 +1855,11 @@ async function bootstrap() {
   }
   initDisclaimer();
   initFiltersToggle();
+  initMultiFilters();
+  initBookingAndLinks();
   panels.init();
 
-  ['searchInput', 'regionSelect', 'boardSelect', 'agencySelect', 'sortSelect', 'glattOnly', 'newOnly'].forEach(
+  ['searchInput', 'sortSelect', 'glattOnly', 'newOnly'].forEach(
     (id) => document.getElementById(id).addEventListener('input', () => render({ fitMap: true }))
   );
 
