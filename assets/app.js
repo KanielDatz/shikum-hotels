@@ -12,6 +12,7 @@
 
 import { createPanels } from './panels.js';
 import { AGENCIES, PERSONAL_AREA_URL } from './agencies.mjs';
+import { createSavedStore, createSavedUi } from './saved.mjs';
 
 const STORAGE_KEY = 'shikum_community_reviews_v1';
 const FIREBASE_CDN_VERSION = '10.14.1';
@@ -104,6 +105,22 @@ function getAvgRating(hotelId) {
   return { avg: (sum / revs.length).toFixed(1), count: revs.length };
 }
 
+// The signed-in user's private list: favorites, hotels to visit, notes (see assets/saved.mjs)
+const saved = createSavedStore({ cloud, onChange: () => onSavedChange() });
+const savedUi = createSavedUi({ cloud, store: saved, signIn: () => signInWithGoogle(), onEditEnd: () => panels.refreshSaved() });
+
+function onSavedChange() {
+  const only = document.getElementById('savedOnly');
+  const any = saved.ids().length > 0;
+  document.getElementById('savedOnlyLabel').hidden = !any;
+  const wasOnly = only.checked;
+  if (!any) only.checked = false;
+  if (wasOnly) render();
+  else document.querySelectorAll('[data-marks]').forEach((el) => { el.innerHTML = savedUi.marksHtml(el.dataset.marks); });
+  panels.refreshSaved();
+  savedUi.refresh();
+}
+
 // Panels: "My reviews", admin panel, feedback inbox (see assets/panels.js)
 const panels = createPanels({
   cloud,
@@ -117,6 +134,8 @@ const panels = createPanels({
   stayFor: (...a) => stayFor(...a),
   signIn: () => signInWithGoogle(),
   apiPost: (...a) => apiPost(...a),
+  saved,
+  savedUi,
   onClose: () => {
     // Returning from any panel: reopen the hotel the user came from.
     if (pendingIntent?.type === 'feedback') pendingIntent = null;
@@ -600,6 +619,7 @@ function clearFilters() {
   document.getElementById('sortSelect').value = 'name';
   document.getElementById('glattOnly').checked = false;
   document.getElementById('newOnly').checked = false;
+  document.getElementById('savedOnly').checked = false;
   render({ fitMap: true });
 }
 
@@ -621,6 +641,7 @@ function render({ fitMap = false } = {}) {
   const sort = document.getElementById('sortSelect').value;
   const glatt = document.getElementById('glattOnly').checked;
   const isNew = document.getElementById('newOnly').checked;
+  const savedOnly = document.getElementById('savedOnly').checked;
 
   syncFilterControls();
   updateFiltersCount();
@@ -641,6 +662,7 @@ function render({ fitMap = false } = {}) {
     if (picks.ent.size && !(h.entitlements || []).some((e) => picks.ent.has(e))) return false;
     if (glatt && !h.kosherGlatt) return false;
     if (isNew && !h.isNew) return false;
+    if (savedOnly && !saved.has(h.id)) return false;
     return true;
   });
 
@@ -661,7 +683,7 @@ function render({ fitMap = false } = {}) {
   }
   const activeLabels = [
     q && `חיפוש: ${q}`, ...Object.values(picks).map((set) => [...set].join(' או ')),
-    glatt && 'כשרות גלאט', isNew && 'חדש להזמנות',
+    glatt && 'כשרות גלאט', isNew && 'חדש להזמנות', savedOnly && 'רק מה ששמרתי',
   ].filter(Boolean);
   const summaryEl = document.getElementById('activeSummary');
   if (summaryEl) {
@@ -721,7 +743,7 @@ function render({ fitMap = false } = {}) {
         ${thumbHtml}
         <div class="hotel-card-main">
           <div class="hotel-card-top">
-            <div class="hotel-name">${escapeHtml(h.name)}</div>
+            <div class="hotel-name">${escapeHtml(h.name)} <span class="card-marks" data-marks="${Number(h.id)}">${savedUi.marksHtml(h.id)}</span></div>
             <div class="card-rating">${cardRatingHtml(h.id)}</div>
           </div>
           <div class="hotel-meta">${escapeHtml(h.primaryRegion)} • הזמנה דרך ${agencyButtonHtml(h)}</div>
@@ -804,6 +826,7 @@ function renderAuthBar() {
     : `<button type="button" class="btn-verify-sm" id="openVerifyBtn">אימות קהילתי לכתיבת ביקורות</button>`;
 
   const actions = `
+    <button type="button" class="btn-auth-ghost" data-act="saved">❤ הרשימה שלי</button>
     <button type="button" class="btn-auth-ghost" data-act="mine">הביקורות שלי</button>
     <button type="button" class="btn-auth-ghost" data-act="feedback">✉️ פנייה</button>
     ${cloud.isAdmin ? '<button type="button" class="btn-auth admin" data-act="admin">⚙️ ניהול</button>' : ''}
@@ -818,6 +841,7 @@ function renderAuthBar() {
     </details>
   `;
   const acts = {
+    saved: () => panels.openSaved(),
     mine: () => panels.openMine(),
     feedback: () => panels.openFeedback(),
     admin: () => panels.openAdmin(),
@@ -1266,7 +1290,9 @@ function openHotelModal(h) {
   // (text, stars, chosen photos, upload in progress) and the scroll position.
   const sameHotel = document.getElementById('mBody').dataset.hotelId === String(h.id);
   const openForm = sameHotel ? document.querySelector('#mBody #writeReviewDetails[open]') : null;
-  const focused = openForm?.contains(document.activeElement) ? document.activeElement : null;
+  const oldBox = sameHotel ? document.querySelector('#mBody #savedBox') : null;
+  const openNote = savedUi.isEditing(oldBox) ? oldBox : null;
+  const focused = [openForm, openNote].some((el) => el?.contains(document.activeElement)) ? document.activeElement : null;
   const scrollTop = sameHotel ? scroller.scrollTop : 0;
   document.getElementById('mTitle').textContent = h.name;
   document.getElementById('mSub').textContent = h.regionRaw;
@@ -1339,6 +1365,7 @@ function openHotelModal(h) {
       <button type="button" class="btn-book" data-book="${Number(h.id)}">להזמנה דרך ${escapeHtml(h.agency)}</button>
       <a class="btn-google" id="googleTopLink" data-floating href="${googleSearchUrl(h)}" target="_blank" rel="noopener noreferrer">${googleTopLabel(googleRatings[h.id])}</a>
     </div>
+    <section class="saved-box" id="savedBox" aria-label="הרשימה שלי"></section>
 
     <div class="key-facts" aria-label="פרטי המלון">
       <div class="key-fact"><b>אזור</b><span>${escapeHtml(h.primaryRegion)}</span></div>
@@ -1549,6 +1576,9 @@ function openHotelModal(h) {
 
   const newForm = body.querySelector('#writeReviewDetails');
   if (openForm && newForm) newForm.replaceWith(openForm);
+  const savedBox = body.querySelector('#savedBox');
+  if (openNote) savedBox.replaceWith(openNote);
+  else savedUi.mount(savedBox, h.id);
 
   const wasOpen = modal.classList.contains('open');
   if (!wasOpen && !sameHotel) lastFocusedEl = document.activeElement;
@@ -1693,6 +1723,7 @@ async function initFirebaseIfConfigured() {
       watchStays();
       renderAuthBar();
       refreshOpenHotel();
+      saved.watch();
     });
 
     renderAuthBar();
@@ -1720,7 +1751,7 @@ function initDisclaimer() {
 
 function updateFiltersCount() {
   const active = Object.values(picks).reduce((n, set) => n + set.size, 0)
-    + ['glattOnly', 'newOnly'].filter((id) => document.getElementById(id).checked).length;
+    + ['glattOnly', 'newOnly', 'savedOnly'].filter((id) => document.getElementById(id).checked).length;
   const el = document.getElementById('filtersCount');
   if (!el) return;
   el.textContent = String(active);
@@ -1853,7 +1884,7 @@ async function bootstrap() {
   initBookingAndLinks();
   panels.init();
 
-  ['searchInput', 'sortSelect', 'glattOnly', 'newOnly'].forEach(
+  ['searchInput', 'sortSelect', 'glattOnly', 'newOnly', 'savedOnly'].forEach(
     (id) => document.getElementById(id).addEventListener('input', () => render({ fitMap: true }))
   );
 

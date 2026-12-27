@@ -564,6 +564,25 @@
     .ext-link { margin-top: 4px; }
     .ext-link:hover, .btn-google:hover { border-color: var(--primary); }
     .g-star { color: #f59e0b; font-size: 22px; line-height: 1; }
+    .checkbox-row label[hidden] { display: none; }
+    .card-marks { font-size: 14px; white-space: nowrap; }
+    .card-marks > span, .saved-row [data-field="favorite"] > span { color: #dc2626; }
+    .saved-box { display: grid; gap: 8px; }
+    .saved-box[hidden], .saved-box [hidden] { display: none; }
+    .saved-box p { margin: 0; font-size: 14px; color: var(--muted); }
+    .saved-box .saved-status:empty { display: none; }
+    .saved-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .saved-row button, .saved-gate button { flex: 1 1 auto; min-height: 44px; padding: 6px clamp(4px, 2vw, 12px); border: 1.5px solid #cbd5e1; border-radius: 10px; background: #fff; color: #0f172a; font: inherit; font-size: clamp(13px, 3.9vw, 14.5px); white-space: nowrap; font-weight: 700; cursor: pointer; }
+    .saved-row button[aria-pressed="true"] { background: #fff1f2; border-color: #e11d48; }
+    .saved-box button.saved-ok { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .saved-box p.saved-note { padding: 10px 12px; border-radius: 10px; background: #fefce8; border: 1px solid #fde68a; color: #0f172a; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .saved-editor, .saved-gate { display: grid; gap: 8px; }
+    .saved-editor textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1.5px solid #cbd5e1; border-radius: 10px; font: inherit; font-size: 16px; }
+    .saved-item { display: grid; gap: 6px; padding: 12px clamp(6px, 2.4vw, 12px); border: 1px solid #e5e7eb; border-radius: 12px; }
+    .saved-item .saved-row { gap: 4px; }
+    .saved-item .saved-row button { padding-inline: clamp(2px, 1vw, 12px); }
+    .saved-open { justify-self: start; min-height: 44px; padding: 0; border: 0; background: none; color: #1d4ed8; font: inherit; font-size: 17px; font-weight: 800; text-align: start; text-decoration: underline; cursor: pointer; }
+    .saved-sub, .saved-private { font-size: 14px; color: var(--muted); }
     .action-row { display: flex; gap: 8px; flex-wrap: wrap; }
     .action-row > * { flex: 1 1 150px; min-width: 0; }
     .btn-book, .booking-main { min-height: 48px; padding: 8px 14px; border: 0; border-radius: 10px; background: var(--primary); color: #fff; font: inherit; font-size: 15.5px; font-weight: 800; cursor: pointer; }
@@ -833,6 +852,7 @@
         <div class="checkbox-row">
           <label><input type="checkbox" id="glattOnly" /> כשרות גלאט בלבד</label>
           <label><input type="checkbox" id="newOnly" /> חדש להזמנות בלבד</label>
+          <label id="savedOnlyLabel" hidden><input type="checkbox" id="savedOnly" /> ❤ רק מה ששמרתי</label>
         </div>
         </div>
         <div class="active-summary">
@@ -885,7 +905,9 @@
           <li>ההזמנה עצמה נעשית מול חברת התיירות המורשית שמופיעה בכרטיס המלון — <strong>אשת טורס</strong> או <strong>השטיח המעופף</strong>. באתר הזה לא מזמינים ולא משלמים.</li>
         </ol>
         <h3>גלישה חופשית, בלי התחברות</h3>
-        <p>חיפוש, סינון, מפה וקריאת ביקורות פתוחים לכולם. התחברות נדרשת רק כדי <strong>לכתוב</strong> ביקורת או לשלוח פנייה — כדי למנוע ספאם וביקורות מזויפות, וכדי שתוכלו לערוך או למחוק את מה שכתבתם ולעקוב אחרי פניות.</p>
+        <p>חיפוש, סינון, מפה וקריאת ביקורות פתוחים לכולם. התחברות נדרשת רק כדי <strong>לכתוב</strong> ביקורת, לשלוח פנייה או לשמור מלונות — כדי למנוע ספאם וביקורות מזויפות, וכדי שתוכלו לערוך או למחוק את מה שכתבתם ולעקוב אחרי פניות.</p>
+        <h3>הרשימה שלי</h3>
+        <p>אחרי התחברות אפשר לסמן בכל מלון ״מועדפים״ או ״רוצה לבקר״ ולכתוב הערה לעצמכם. הרשימה נשמרת בחשבון שלכם ומופיעה בכל מכשיר שבו תתחברו. משתמשים אחרים לא רואים אותה, וגם לא פאנל הניהול. עדיף לא לכתוב בהערות מידע רפואי או מספרים מזהים.</p>
         <h3>כתיבת ביקורת — שלושה שלבים שקופים</h3>
         <ol class="steps">
           <li><span><strong>התחברות עם Google.</strong> נשמרים רק שם התצוגה והמזהה של החשבון לצורך שיוך הביקורת אליכם. לא מבקשים סיסמה.</span></li>

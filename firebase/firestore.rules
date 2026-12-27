@@ -67,6 +67,22 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // הרשימה האישית: מועדפים, רוצה לבקר והערות לעצמי. רק בעל הרשימה קורא וכותב, גם מנהלים לא
+    match /saved/{savedId} {
+      allow read, delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      allow create, update: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['userId', 'hotelId', 'favorite', 'wish', 'note', 'updatedAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.hotelId is int
+        && savedId == request.auth.uid + '_' + string(request.resource.data.hotelId)
+        && request.resource.data.get('favorite', false) is bool
+        && request.resource.data.get('wish', false) is bool
+        && request.resource.data.get('note', '') is string
+        && request.resource.data.get('note', '').size() <= 1000
+        && request.resource.data.updatedAt == request.time;
+    }
+
     // ביקורות מלונות — ביקורת אחת לכל משתמש לכל מלון (מזהה מסמך: uid_hotelId)
     match /reviews/{reviewId} {
       allow read: if true;
