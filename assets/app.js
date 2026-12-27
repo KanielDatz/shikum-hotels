@@ -399,29 +399,24 @@ async function handleCheckin(h, btn) {
   );
 }
 
+// Official wording, from each hotel's page on shikum.mod.gov.il (h.infoUrl).
 const ACCESS_FIELDS = [
-  ['accessibleRooms', 'חדרים נגישים'],
-  ['accessibleBathroom', 'מקלחת/שירותים נגישים'],
-  ['poolAccess', 'גישה נגישה לבריכה'],
+  ['accessibleRooms', 'חדר נגיש'],
+  ['accessibleShower', 'מקלחת נגישה בחדר'],
+  ['accessibleToilet', 'תא שירותים נגיש'],
+  ['accessibleBalcony', 'מרפסת בחדר נגיש'],
+  ['poolAccess', 'גישה לבריכה'],
   ['accessibleParking', 'חניה נגישה'],
-  ['stepFreeAccess', 'גישה ללא מדרגות'],
-  ['distanceToBeachOrTreatment', 'מרחק לחוף / לטיפולים'],
+  ['elevator', 'מעלית נגישה'],
 ];
 
+/** The details we have for a hotel. Missing fields are left out. */
 function accessibilityEntries(h) {
-  const a = h && typeof h.accessibility === 'object' && h.accessibility ? h.accessibility : {};
-  return ACCESS_FIELDS.map(([key, label]) => {
-    const v = a[key];
-    let text = 'טרם נאסף';
-    if (v === true) text = 'כן';
-    else if (v === false) text = 'לא';
-    else if (typeof v === 'string' && v.trim()) text = v.trim();
-    return { key, label, text, known: text !== 'טרם נאסף' };
+  return ACCESS_FIELDS.filter(([key]) => h.accessibility?.[key] !== undefined).map(([key, label]) => {
+    const v = h.accessibility[key];
+    const ok = typeof v === 'string' ? !/^(אין|לא)(\s|$)/.test(v) : v;
+    return { label, ok, text: typeof v === 'string' ? v : v ? 'יש' : 'אין' };
   });
-}
-
-function hasAccessibilityInfo(h) {
-  return accessibilityEntries(h).some((e) => e.known);
 }
 
 function hotelUrl(h) {
@@ -735,7 +730,6 @@ function render({ fitMap = false } = {}) {
             ${(h.entitlements || []).map((e) => `<span class="badge">${escapeHtml(e)}</span>`).join('')}
             ${h.kosherGlatt ? '<span class="badge glatt">כשרות גלאט</span>' : ''}
             ${h.isNew ? '<span class="badge new">חדש להזמנות</span>' : ''}
-            ${hasAccessibilityInfo(h) ? '<span class="badge access">♿ מידע נגישות</span>' : ''}
           </div>
         </div>
       </div>
@@ -1335,7 +1329,7 @@ function openHotelModal(h) {
     `
     : '';
 
-  const accessEntries = accessibilityEntries(h).filter((e) => e.known);
+  const accessEntries = accessibilityEntries(h);
   const body = document.getElementById('mBody');
   body.dataset.hotelId = String(h.id);
   body.innerHTML = `
@@ -1383,8 +1377,8 @@ function openHotelModal(h) {
 
     <section class="access-box" aria-label="מידע נגישות">
       <h3>♿ נגישות</h3>
-      ${accessEntries.length ? `<ul class="access-grid">${accessEntries.map((e) => `<li>${escapeHtml(e.label)}: <strong>${escapeHtml(e.text)}</strong></li>`).join('')}</ul>` : ''}
-      <p style="margin:0;font-size:14px;color:var(--muted);">${accessEntries.length ? 'פרטים שלא מופיעים כאן טרם נאספו.' : 'עדיין לא אספנו מידע נגישות מאומת על המלון הזה. זה לא אומר שהוא לא נגיש.'} כדאי לוודא מראש מול המלון וחברת התיירות.</p>
+      ${accessEntries.length ? `<ul class="access-grid">${accessEntries.map((e) => `<li><span class="${e.ok ? 'acc-yes' : 'acc-no'}" aria-hidden="true">${e.ok ? '✓' : '✗'}</span><span>${escapeHtml(e.label)}: <strong>${escapeHtml(e.text)}</strong></span></li>`).join('')}</ul>` : ''}
+      <p style="margin:0;font-size:14px;color:var(--muted);">${h.accessibility?.note ? `<strong>${escapeHtml(h.accessibility.note)}</strong><br/>` : ''}מקור: <a href="${escapeHtml(safeUrl(h.infoUrl))}" target="_blank" rel="noopener noreferrer">עמוד המלון באתר אגף השיקום</a>, נבדק ב-${DATA_LAST_UPDATED}. לפני שמזמינים, ודאו מול חברת התיירות שהפרטים עדכניים.</p>
     </section>
 
     <div style="font-size:16px;line-height:1.65;">${escapeHtml(h.shortDesc)}</div>

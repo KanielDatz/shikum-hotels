@@ -306,7 +306,6 @@
     .badge.bb { background: #fef3c7; color: #92400e; }
     .badge.new { background: #fee2e2; color: #b91c1c; }
     .badge.glatt { background: #e0e7ff; color: #312e81; }
-    .badge.access { background: #e0f2f1; color: #075e5d; }
 
     .map-wrap { position: relative; min-height: 0; min-width: 0; }
     #map { width: 100%; max-width: 100%; height: 100%; }
@@ -682,6 +681,11 @@
     .access-box { background: #eff8f7; border: 1.5px solid #99d5d2; border-radius: 12px; padding: 13px 15px; }
     .access-box h3 { margin: 0 0 6px; font-size: 17px; color: var(--accent-dark); }
     .access-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 6px 16px; font-size: 15px; margin: 0; padding: 0; list-style: none; }
+    .access-grid li { display: flex; gap: 7px; align-items: baseline; }
+    .acc-yes, .acc-no { font-weight: 800; }
+    .acc-yes { color: #047857; }
+    .acc-no { color: #b91c1c; }
+    .access-grid + p { margin-top: 10px !important; }
     .share-row { display: flex; gap: 8px; flex-wrap: wrap; }
     .btn-share-hotel, .btn-copy-link { min-height: 48px; border-radius: 10px; padding: 10px 16px; font-size: 15.5px; font-weight: 800; cursor: pointer; }
     .btn-share-hotel { background: var(--accent); color: #fff; border: 0; }
@@ -898,7 +902,7 @@
         <h3>מקור הנתונים ועדכון</h3>
         <p>רשימת המלונות, סוגי הזכאות וחברות התיירות מבוססים על פרסומי אגף השיקום. תנאים ומלונות משתנים, ולכן תמיד כדאי לוודא מול אגף השיקום וחברת התיירות לפני הזמנה. מצאתם טעות? שלחו פנייה ונתקן. <strong id="dataUpdatedNote"></strong></p>
         <h3>מידע נגישות</h3>
-        <p>אנחנו מוסיפים בהדרגה מידע נגישות לכל מלון (חדרים נגישים, מקלחת, גישה לבריכה, חניה ומרחק לחוף או לטיפולים). כשפרט חסר, זה אומר שעדיין אין לנו מידע מאומת, לא שהמלון לא נגיש. נשמח שתשתפו בביקורת או בפנייה מה שידוע לכם, ותמיד לוודא מראש מול המלון וחברת התיירות.</p>
+        <p>פרטי הנגישות (חדר, מקלחת, שירותים, מרפסת, בריכה וחניה) לקוחים מעמוד המלון באתר אגף השיקום, ויש אליו קישור בכל מלון. פרט שלא מופיע פירושו שהמקור לא ציין אותו, לא שהמלון לא נגיש. לפני שמזמינים, ודאו מול חברת התיירות. חוויתם משהו אחר? שתפו בביקורת או בפנייה.</p>
       </div>
     </div>
   </div>

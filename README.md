@@ -71,18 +71,18 @@ python3 -m http.server 8080
 - **SEO:** כותרת/תיאור בעברית, canonical, Open Graph/Twitter, JSON-LD, `robots.txt` ו־`sitemap.xml` (דף הבית + קישור ישיר לכל מלון).
 - **מקור נתונים:** קבוע `DATA_LAST_UPDATED` ב־`assets/app.js` — יש למלא תאריך מאומת כשהרשימה נבדקת מול פרסומי אגף השיקום. ריק = האתר אומר במפורש שטרם הוזן תאריך.
 
-## מידע נגישות למלון (אופציונלי)
-אפשר להוסיף לכל מלון ב־`data/hotels.json` אובייקט `accessibility`. שדה חסר פשוט לא מוצג — אין להמציא נתונים; למלא רק ממקור מאומת או מחוויית קהילה מאושרת.
+## מידע נגישות למלון
+אובייקט `accessibility` בכל מלון ב־`data/hotels.json`, מתוך סעיף "נגישות" בעמוד המלון באתר אגף השיקום (`infoUrl`), בנוסח המקור. שדה שהמקור לא מציין לא נשמר ולא מוצג. אין להמציא נתונים.
 
 ```json
 "accessibility": {
   "accessibleRooms": true,
-  "accessibleBathroom": "מקלחת עם מאחזים וכיסא",
-  "poolAccess": false,
-  "accessibleParking": true,
-  "stepFreeAccess": true,
-  "distanceToBeachOrTreatment": "כ־200 מטר לחוף, שביל סלול"
+  "accessibleShower": "יש ב-3 חדרים נגישים",
+  "accessibleToilet": true,
+  "accessibleBalcony": false,
+  "poolAccess": "מעלון",
+  "accessibleParking": true
 }
 ```
 
-ערכים אפשריים לכל שדה: `true` / `false` / מחרוזת קצרה בעברית.
+שדות נוספים: `elevator`, `note`. ערך: `true` / `false` / מחרוזת קצרה בעברית (מחרוזת שמתחילה ב"אין" או "לא" מוצגת כלא נגיש).
